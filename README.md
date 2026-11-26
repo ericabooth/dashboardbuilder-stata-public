@@ -130,7 +130,11 @@ dashboardbuilder init , title("State explorer") selector(state) refvalue("United
 
 ## Install
 
-From GitHub (Stata 16+):
+```stata
+ssc install dashboardbuilder
+```
+
+To install the development version from this repository instead:
 
 ```stata
 net install dashboardbuilder, from("https://raw.githubusercontent.com/ericabooth/dashboardbuilder-stata-public/main/") replace force

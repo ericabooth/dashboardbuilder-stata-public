@@ -322,7 +322,8 @@ __PDFLIB__
   <h1>__TITLE__ <span class="sub" style="display:inline;font-weight:400">__SUBTITLE__</span></h1>
 </header>
 <div class="wrap">
-  <!-- EDIT-ME: controls card (selector dropdown + tab bar are built by JS below) -->
+  <!-- EDIT-ME: controls card (selector dropdown + tab bar are built by JS below;
+       the card is hidden when it would be empty) -->
   <div class="card" id="controls">
     <div id="selwrap" class="hide">
       <label id="sellabel" for="selsel"></label>
@@ -434,7 +435,9 @@ function refRowsFor(p){
       b.onclick=truePdf; $("globaltools").appendChild(b); }
     $("globaltools").classList.remove("hide");
     // corner option: pin the PDF button(s) to the bottom-right of the viewport
-    if(M.corner) $("globaltools").classList.add("cornertools");
+    // (moved out of the controls card, so it still shows when that card is hidden)
+    if(M.corner){ $("globaltools").classList.add("cornertools");
+      document.body.appendChild($("globaltools")); }
   }
   // per-tab containers + per-panel cards
   DASH.tabs.forEach(t=>{
@@ -645,6 +648,10 @@ function renderAll(){
   if(M.selector){ const sw=$("selwrap");
     if(sw && DASH.tabs.length){ const anyFilter=DASH.panels.some(p=>p.tab===state.tab && p.selcol);
       sw.classList.toggle("hide", !anyFilter); } }
+  // Hide the controls card when nothing in it is showing (no selector on this
+  // tab, a single tab, no PDF button), so no empty card is drawn.
+  const ctl=$("controls");
+  if(ctl) ctl.classList.toggle("hide", [...ctl.children].every(k=>k.classList.contains("hide")));
   DASH.panels.filter(p=>p.tab===state.tab).forEach(p=>{
     if(p.type==="line") renderLine(p);
     else if(p.type==="bar") renderBarish(p,false);

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.4  12nov2026}{...}
+{* *! version 1.3.5  02dec2026}{...}
 {viewerjumpto "Syntax" "dashboardbuilder##syntax"}{...}
 {viewerjumpto "Description" "dashboardbuilder##description"}{...}
 {viewerjumpto "Panel types" "dashboardbuilder##paneltypes"}{...}
@@ -79,7 +79,7 @@ crowded charts, oversize panels, and similar).
 
 {pstd}
 Layout, top to bottom: themed header (title + subtitle); a controls card with
-the optional selector dropdown and the tab bar; one card per panel (title,
+the optional selector dropdown and the tab bar (hidden when empty); one card per panel (title,
 optional interpretation callout, optional CSV button, chart, legend, note); an
 optional callout box; and a source/footer line. An optional
 {bf:save-as-PDF} button uses the browser's print-to-PDF with a bundled print
@@ -371,6 +371,8 @@ share it as you would share the underlying data.
 
 
 {title:Changes}
+
+{pstd}1.3.5 (02dec2026): no empty controls card: the card is hidden when a page has no selector, no tab bar, and no PDF button inside it (with {cmd:corner}, the pinned PDF button still shows).
 
 {pstd}1.3.4 (12nov2026): line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly; x-axis labels are capped at 8 with the last point always labeled.
 

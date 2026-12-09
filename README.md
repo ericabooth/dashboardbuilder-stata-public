@@ -1,6 +1,6 @@
 # dashboardbuilder
 
-Build a **self-contained, interactive HTML dashboard from Stata** — tabs, line/bar/bullet charts, KPI tiles, a "choose a unit" selector dropdown with a reference overlay, per-panel CSV and PNG downloads, hover tooltips, an optional save-as-PDF button, callout and source boxes, and a neutral default theme (plus `tx2036`, the authors' internal Texas 2036 house palette, kept for their own workflows; colors only, never required). One command family, one output file, no internet required to view it.
+Build a **self-contained, interactive HTML dashboard from Stata** — tabs, line/bar/bullet charts, KPI tiles, a "choose a unit" selector dropdown with a reference overlay, per-panel CSV and PNG downloads, hover tooltips, an optional save-as-PDF button, callout and source boxes, and a neutral default theme. One command family, one output file, no internet required to view it.
 
 **▶ Live demo gallery:** https://ericabooth.github.io/dashboardbuilder_Example_Site/
 
@@ -36,23 +36,23 @@ The output is deliberately a **starter wireframe**: all data is inline JSON, eve
 
 ## What it looks like
 
-The first two views below are the hand-built "Texas County Explorer" that this package generalizes. `dashboardbuilder` writes the same layout from your Stata data: a controls card with a unit selector and a tab bar, KPI tiles, readable SVG charts, per-panel download buttons, and a source footer. Your data and options decide which pieces appear. The third view is an actual `dashboardbuilder` output.
+Each view below is an actual `dashboardbuilder` output from the example do-files, shown in the default theme.
 
-**A line panel with KPI tiles and a metric selector.**
+**A unit selector with KPI tiles and bars measured against a reference unit.**
 
-![Texas County Explorer, population-outlook tab: a controls card with a county dropdown set to "Texas (statewide)" and two tabs, then a card holding four KPI tiles, a "Show" dropdown set to "Total population", and a line chart of low, mid, and high population-projection scenarios from 2020 to 2060, with Data (CSV), Chart (PNG), and Save as PDF buttons.](images/example-projection.png)
+![The "State explorer" dashboard with Texas chosen in the "Choose a state" dropdown and two tabs (Where states stand, Rankings): three KPI tiles (population 14.2M, median age 28.2, deaths per 1,000 7.6), then a "Vital rates vs. the United States" panel with blue bars for deaths, marriages, and divorces per 1,000 and a black marker on each bar at the United States value, plus CSV, PNG, Save as PDF, and Download PDF buttons.](images/example-state-explorer.png)
 
-The county dropdown chooses the unit; the in-panel "Show" dropdown switches the plotted metric; the three lines are the low, mid, and high projection scenarios. Each panel carries its own Data (CSV), Chart (PNG), and Save as PDF buttons. In `dashboardbuilder` terms this is `init , selector(county) tx2036`, a `panel kpi`, and a `panel line`, with the Save as PDF button added by `build , pdf`.
+This is the `state_explorer` dashboard in [`example_dashboardbuilder.do`](example_dashboardbuilder.do) (help example 2). The dropdown chooses the state; the tiles and bars redraw for it. The `compare` panel puts a `|` marker at the reference unit's value on one shared scale, so bar lengths compare directly. The reference is ordinary data: a synthetic "United States" row built with `collapse` and `append`, named on `init , selector(state) refvalue("United States")`.
 
-**Shared-scale bars measured against a reference unit.**
+**A trend page split across tabs.**
 
-![Texas County Explorer, current-estimates tab: KPI tiles for Bastrop County (population 118,908, +22.3% growth, $82,730 income, 22.3% uninsured) above three bar panels (shares and rates, population growth, and dollars), each showing the county's orange bars with a navy peer-comparison marker on a shared scale, plus CSV and Save as PDF buttons.](images/example-current-estimates.png)
+![The "A century of US life expectancy" dashboard with Overview and Gaps tabs: a line chart of US life expectancy from 1900 to 1999, rising from about 47 to 77 years with a sharp dip in 1918, an interpretation callout, CSV and PNG buttons, a Save as PDF button, and a source footer.](images/example-trend.png)
 
-Here the reference is a peer group ("similar counties"). Each panel draws the selected county's bars (orange) with a peer marker (navy) on one shared scale, so bar lengths compare directly. In `dashboardbuilder` this is the `compare` panel: it places a `|` marker at the reference value, and the reference is ordinary data you build with `collapse` and `append` (the `state_explorer` example shows the pattern with a synthetic United States row).
+This is the `lifeexp` dashboard (help example 3): a `panel line` on the Overview tab, with the callout set by `interp()` and the Save as PDF button added by `build , pdf`. The Gaps tab holds two more line panels, one fed a `keep if year >= 1950` subset.
 
-**An actual `dashboardbuilder` output: another visualization embedded as a panel.**
+**Another visualization embedded as a panel.**
 
-![A dashboardbuilder dashboard titled "Texas county readiness explorer" with three tabs (Readiness map, Two-variable map, The numbers); the Readiness map tab shows a sparkta2 blue choropleth of all 254 Texas counties with a readiness legend and a reset-zoom control, embedded as a panel inside the dashboard card, with a Save as PDF button floating in the bottom-right corner.](images/example-embedded-map.png)
+![A dashboardbuilder dashboard titled "Texas county readiness explorer" with three tabs (Readiness map, Two-variable map, The numbers); the Readiness map tab shows a sparkta2 blue choropleth of all 254 Texas counties with a legend and a reset-zoom control, embedded as a panel inside the dashboard card, with a Save as PDF button floating in the bottom-right corner.](images/example-embedded-map.png)
 
 This dashboard is generated by [`example_dashboardbuilder_map.do`](example_dashboardbuilder_map.do): two `sparkta2` D3 maps of all 254 Texas counties (a choropleth, shown, and a bivariate two-variable cut on the next tab), each dropped into a card with the `html` panel type. The maps are inlined, so the whole dashboard is still one self-contained file. (The Save as PDF button sits in the bottom-right corner here via the `corner` build option.) See it live in the [demo gallery](https://ericabooth.github.io/dashboardbuilder_Example_Site/).
 
@@ -64,9 +64,9 @@ This dashboard is generated by [`example_dashboardbuilder_map.do`](example_dashb
 
 ## Use cases
 
-Reach for `dashboardbuilder` when you have a Stata result and want a shareable page a non-Stata reader can open, filter, and download from, without standing up a server or hand-writing HTML. Five shapes cover most Texas 2036 work, each mapping to a runnable dashboard in [`example_dashboardbuilder.do`](example_dashboardbuilder.do) (or [`example_dashboardbuilder_map.do`](example_dashboardbuilder_map.do) for the last one), and the first three to a numbered example in `help dashboardbuilder`:
+Reach for `dashboardbuilder` when you have a Stata result and want a shareable page a non-Stata reader can open, filter, and download from, without standing up a server or hand-writing HTML. Five shapes cover most uses, each mapping to a runnable dashboard in [`example_dashboardbuilder.do`](example_dashboardbuilder.do) (or [`example_dashboardbuilder_map.do`](example_dashboardbuilder_map.do) for the last one), and the first three to a numbered example in `help dashboardbuilder`:
 
-- **A unit explorer.** One page where the reader picks a county, district, campus, or region, and every panel re-renders for that unit against a statewide or peer benchmark. This is the "Texas County Explorer" pattern shown above. Start from the `state_explorer` dashboard (help example 2); the mechanism is the [selector](#the-selector-the-choose-a-county-pattern) with a `refvalue`.
+- **A unit explorer.** One page where the reader picks a county, district, campus, or region, and every panel re-renders for that unit against a statewide or peer benchmark. This is the `state_explorer` pattern shown above. Start from the `state_explorer` dashboard (help example 2); the mechanism is the [selector](#the-selector-the-choose-a-county-pattern) with a `refvalue`.
 - **A release companion.** A small dashboard that ships beside a data release or a memo so readers see the headline numbers and can pull the underlying rows as CSV. Start from `auto_quick` (help example 1), a KPI, bar, and table page you can build in a few lines.
 - **A trend page.** A metric over time, often split across tabs, where different panels show different cuts of the series. Start from `lifeexp` (help example 3), which feeds a restricted subset (`keep if year>=1950`) to one panel so each panel embeds its own snapshot.
 - **A survey or microdata summary.** Collapse microdata to group means, then chart the groups. Start from the optional `nhanes_bp` dashboard at the end of the example do-file.
@@ -76,7 +76,7 @@ Copy the closest dashboard and swap in your data. The help file's three numbered
 
 ## Layout it generates
 
-Header (title/subtitle) → controls card (selector dropdown + tab bar + PDF button) → one card per panel (title, interpretation callout, CSV button, chart, legend, note) → callout box → source footer. This generalizes the hand-built "Texas County Explorer" prototype used with the *There is no average Texas* presentation.
+Header (title/subtitle) → controls card (selector dropdown + tab bar + PDF button) → one card per panel (title, interpretation callout, CSV button, chart, legend, note) → callout box → source footer.
 
 ## Panel types
 
@@ -112,7 +112,7 @@ Opening: a finished build **auto-opens in your default browser** (through the OS
 
 ## The selector (the "choose a county" pattern)
 
-The selector turns your dashboard into a "pick one unit, see its numbers" explorer: the pattern behind the Texas County Explorer, where a reader chooses a county and every panel updates for it.
+The selector turns your dashboard into a "pick one unit, see its numbers" explorer: a reader chooses a county, district, or state and every panel updates for it.
 
 **Turn it on** by naming the variable that identifies your unit on `init`:
 

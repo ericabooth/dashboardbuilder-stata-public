@@ -43,7 +43,7 @@ di as txt "built: " as res r(file) as txt " (" r(bytes) " bytes)"
 *   (population-weighted where appropriate) and declare it the REFERENCE unit.
 *   Every panel whose data carry a variable named -state- becomes filterable;
 *   line/compare panels then show the US as the dashed line / | marker.
-*   Also shows: tx2036 branding, tabs, per-panel CSV, save-as-PDF, callout.
+*   Also shows: tabs, per-panel CSV, save-as-PDF, callout.
 * ═══════════════════════════════════════════════════════════════════════════
 sysuse census, clear
 
@@ -76,7 +76,7 @@ save `censusplus'
 
 dashboardbuilder init , title("State explorer") ///
     subtitle("every state against the national picture (1980 census)") ///
-    tx2036 selector(state) sellabel("Choose a state") refvalue("United States")
+    selector(state) sellabel("Choose a state") refvalue("United States")
 
 dashboardbuilder tab , name(today) label("Where states stand")
 dashboardbuilder tab , name(rank)  label("Rankings")
@@ -174,7 +174,7 @@ if _rc {
 }
 else {
     dashboardbuilder init , title("Blood pressure in NHANES II") ///
-        subtitle("systolic and diastolic by age group, 1976-1980") tx2036
+        subtitle("systolic and diastolic by age group, 1976-1980")
 
     preserve
         collapse (mean) bpsystol bpdiast, by(agegrp)

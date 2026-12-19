@@ -66,8 +66,8 @@ several times, then finish. Each {cmd:panel} call snapshots
 {it:the data currently in memory}, so the natural workflow is to load or derive one analytic
 subset, capture it as a panel, derive the next subset, capture it, and so on.
 {cmd:build} then writes {bf:one self-contained HTML file}: all data embedded as
-inline JSON, all charts drawn by readable vanilla JavaScript/SVG, no internet,
-no CDN, no external files. The file opens by double-click, works from a shared
+inline JSON, all charts drawn by readable vanilla JavaScript/SVG, with no internet
+connection, CDN, or external files needed. The file opens by double-click, works from a shared
 drive or email attachment, and prints cleanly.
 
 {pstd}
@@ -110,8 +110,8 @@ variables). Renders the first 500 rows; the CSV download has all rows.{p_end}
 example a sparkta2 map or any saved interactive chart). The file's
 contents are inlined into an {cmd:<iframe>}, so the dashboard stays one
 self-contained file. Takes no data from memory; use {opt height(#)} to set the
-frame height in pixels (default 520). Static (it does not filter with the
-selector).{p_end}
+frame height in pixels (default 520). The panel is static (it does not filter
+with the selector).{p_end}
 {p2colreset}{...}
 
 
@@ -168,7 +168,7 @@ slate/blue.{p_end}
 
 {dlgtab:panel (all types)}
 
-{phang}{opt tab(name)} which tab the panel lives on; default is the most
+{phang}{opt tab(name)} which tab the panel appears on; default is the most
 recently declared tab (an implicit "main" tab is created if none exists).{p_end}
 {phang}{opth title(string)} card heading. Strongly recommended; untitled
 panels are flagged in the receipt.{p_end}
@@ -186,7 +186,7 @@ other types reject it.{p_end}
 directory; the file's contents are inlined into an {cmd:<iframe srcdoc>} at build
 time, so the dashboard stays self-contained. Build the file first (for example a
 sparkta2 map exported with {cmd:offline}), then pass its path here.{p_end}
-{phang}{opt height(#)} iframe height in pixels (default 520). Maps usually want
+{phang}{opt height(#)} iframe height in pixels (default 520). Maps usually need
 more, for example {cmd:height(760)}.{p_end}
 
 {dlgtab:build}
@@ -203,7 +203,7 @@ Windows).{p_end}
 panel's rows, filtered to the current selection).{p_end}
 {phang}{opt nopng} drop the per-panel PNG download button. PNG appears on the
 chart panels (line/bar/hbar/compare), which are drawn as SVG and rasterized in
-the browser with no library. The exported image carries the panel's
+the browser with no library. The exported image includes the panel's
 {bf:title, interpretation, legend, and note}, not just the plot, so the chart is
 self-describing. kpi and table are HTML, where a no-library canvas export cannot
 be guaranteed across browsers, so they show CSV only.{p_end}
@@ -212,7 +212,8 @@ need no external library).{p_end}
 
 {pmore}{it:PDF download buttons (opt-in):}{p_end}
 {phang}{opt pdf} add a {bf:Save as PDF} button that uses the browser's own
-print-to-PDF (controls are hidden by the print stylesheet). Fully offline.{p_end}
+print-to-PDF (controls are hidden by the print stylesheet). It works fully
+offline.{p_end}
 {phang}{opt truepdf} add a one-click {bf:Download PDF} button.
 {err:This pulls a JavaScript library (html2pdf.js) from a CDN}, so this one
 button needs internet and will {bf:not} work on an air-gapped machine; the rest
@@ -235,8 +236,8 @@ as {cmd:c(os)}, because Stata reports {cmd:c(os)} as {cmd:Unix} on Apple Silicon
 Macs. Pass {opt noopen} to suppress that, for example in
 batch runs or loops that build many files at once.{p_end}
 
-{pmore}The build receipt also prints two clickable {bf:browse} links {hline 1}
-the finished file and its containing folder {hline 1} whose link text is the
+{pmore}The build receipt also prints two clickable {bf:browse} links, to the
+finished file and its containing folder, whose link text is the
 full path, so a click opens it and you can also copy the path to navigate there
 yourself. Reopen the last-built dashboard any time with
 {cmd:dashboardbuilder openlast}, or open its folder with
@@ -255,8 +256,8 @@ The only requirement is that Stata can see a Python 3 interpreter.
 {pstd}Every {cmd:init} checks this and stops with instructions if not. To set
 up or repair the link yourself:{p_end}
 
-{phang2}1. {stata python query} {hline 2} shows what Stata is currently using.{p_end}
-{phang2}2. {stata python search} {hline 2} lists Python installs Stata can find.{p_end}
+{phang2}1. {stata python query} shows what Stata is currently using.{p_end}
+{phang2}2. {stata python search} lists Python installs Stata can find.{p_end}
 {phang2}3. Point Stata at one (path varies by machine):{p_end}
 {phang3}{cmd:. python set exec /usr/local/bin/python3, permanently}   (Mac/Linux){p_end}
 {phang3}{cmd:. python set exec C:\Python312\python.exe, permanently}  (Windows){p_end}
@@ -329,7 +330,7 @@ above); a bar chart plus a data table, default theme.{p_end}
 {p2col :{bf:state_explorer}}the "choose a unit vs. a reference" pattern (example
 2 above): a state selector, a synthetic United States reference row, tabs, KPI
 tiles, compare bullet bars, a static ranking, PDF buttons, callout and source.{p_end}
-{p2col :{bf:lifeexp}}a time series told across tabs, feeding a restricted subset
+{p2col :{bf:lifeexp}}a time series split across tabs, feeding a restricted subset
 between panel calls (example 3 above).{p_end}
 {p2col :{bf:nhanes_bp}}an optional health-survey example (needs internet once for
 {cmd:webuse}); collapsing microdata to group means before charting.{p_end}
@@ -357,7 +358,7 @@ which itself requires Stata 17 or newer).{p_end}
 {title:Remarks}
 
 {pstd}
-{bf:What the receipt's TODO list watches for}: untitled panels; Stata-date
+{bf:What the receipt's TODO list flags}: untitled panels; Stata-date
 x variables (convert to year or a labeled string first); panels embedding more
 than 2,000 rows (collapse first); tables over 500 rows; KPI cards with more
 than 6 tiles; bar charts with more than 25 categories; a selector with static

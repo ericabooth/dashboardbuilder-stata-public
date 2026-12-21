@@ -192,6 +192,14 @@ Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse 
 
 - 1.3.2 (9 Nov 2026): auto-open, `openlast`, and `openfolder` now work on Apple Silicon Macs. Stata reports `c(os)` as `Unix` there, so earlier versions called `xdg-open`, which macOS does not have, and nothing opened. The opener also now receives the path in plain double quotes; the earlier compound quotes reached the shell literally, so `open` failed even where `c(os)` was `MacOSX`.
 
+## Companion book
+
+`dashboardbuilder` is used in Chapter 12 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>
+
 ## License
 
 MIT. Copyright (c) 2026 Eric A. Booth. See `LICENSE`.

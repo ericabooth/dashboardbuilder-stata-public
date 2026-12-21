@@ -384,6 +384,18 @@ no selector value; on Windows the opener uses a backslashed path; example 2's
 reference row is no longer weighted.{p_end}
 
 
+{title:Companion book}
+
+{pstd}
+{cmd:dashboardbuilder} is used in Chapter 12 of:{p_end}
+
+{phang}
+Booth, E. A., and E. Teas.  January 2027.
+{it:Applied Program Evaluation Using Stata: A Practical Workflow from Data to}
+{it:Deliverables}.  Austin, TX: Applied Evidence Press.
+{browse "https://ericabooth.github.io/applied-evaluation-stata/"}{p_end}
+
+
 {title:Author}
 
 {pstd}Eric A. Booth, Texas 2036 Data & Research.{p_end}

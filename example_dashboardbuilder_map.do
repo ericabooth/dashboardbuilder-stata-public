@@ -25,7 +25,7 @@ if c(stata_version) < 17 {
 capture which sparkta2
 if _rc {
     di as error "This extended example needs sparkta2 (the map engine). Install it once:"
-    di as error `"  . net install sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/") replace force"'
+    di as error `"  . net install sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/") replace"'
     di as error "Then re-run this do-file. (The other examples do not need sparkta2.)"
     exit
 }

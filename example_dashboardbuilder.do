@@ -1,10 +1,10 @@
 *! example_dashboardbuilder.do — worked examples for -dashboardbuilder-
 *! ----------------------------------------------------------------------------
 *!  Builds FOUR dashboards from datasets that ship with Stata (no downloads,
-*!  except one optional web example at the end), exercising every panel type
-*!  and most options. Outputs land in ./dashboard_examples/ next to wherever
-*!  you run this from. Open the .html files by double-clicking; no server or
-*!  internet needed.
+*!  except one optional web example at the end), using most options and every
+*!  panel type except html. Outputs land in ./dashboard_examples/ next to
+*!  wherever you run this from. Open the .html files by double-clicking; no
+*!  server or internet needed.
 *!
 *!  Run top-to-bottom:   do example_dashboardbuilder.do
 *!  Requires: dashboardbuilder.ado on the adopath (or in the same folder),
@@ -40,7 +40,7 @@ di as txt "built: " as res r(file) as txt " (" r(bytes) " bytes)"
 * ═══════════════════════════════════════════════════════════════════════════
 * DASHBOARD 2 — the "choose a unit" pattern: selector + reference unit
 *   sysuse census: 50 states. We hand-build a synthetic "United States" row
-*   (population-weighted where appropriate) and declare it the REFERENCE unit.
+*   and declare it the REFERENCE unit.
 *   Every panel whose data carry a variable named -state- becomes filterable;
 *   line/compare panels then show the US as the dashed line / | marker.
 *   Also shows: tabs, per-panel CSV, save-as-PDF, callout.

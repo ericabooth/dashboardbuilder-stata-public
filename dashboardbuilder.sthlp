@@ -154,8 +154,8 @@ and the browser tab.{p_end}
 machinery; see {help dashboardbuilder##selector:the selector}.{p_end}
 {phang}{opth sellabel(string)} dropdown label; default "Choose a {it:selector}".{p_end}
 {phang}{opth refvalue(string)} selector value treated as the reference unit.{p_end}
-{phang}{opt tx2036} the authors' internal Texas 2036 house palette (navy
-{cmd:#1B2D55}, orange {cmd:#D44500}), kept for their own workflows; shorthand
+{phang}{opt tx2036} the author's internal Texas 2036 house palette (navy
+{cmd:#1B2D55}, orange {cmd:#D44500}), kept for his own workflows; shorthand
 for {cmd:theme(tx2036)}. It sets colors only (no fonts or logos) and is never
 required.{p_end}
 {phang}{opt theme(simple|tx2036)} color theme; default {cmd:simple}, a neutral
@@ -176,8 +176,8 @@ panels are flagged in the receipt.{p_end}
 {phang}{opth interp(string)} one-line takeaway shown in an accent-colored
 callout under the title.{p_end}
 {phang}{opth ytitle(string)} value-axis caption shown in the legend area.
-Accepted by {cmd:line}, {cmd:bar}, {cmd:hbar} and {cmd:compare} only; the
-other types reject it.{p_end}
+Accepted by {cmd:bar}, {cmd:hbar}, and {cmd:compare}. {cmd:line} accepts it
+but does not draw it; the other types reject it.{p_end}
 
 {dlgtab:panel html (extra options)}
 
@@ -239,9 +239,10 @@ batch runs or loops that build many files at once.{p_end}
 {pmore}The build receipt also prints two clickable {bf:browse} links, to the
 finished file and its containing folder, whose link text is the
 full path, so a click opens it and you can also copy the path to navigate there
-yourself. Reopen the last-built dashboard any time with
+yourself. Reopen the last-built dashboard with
 {cmd:dashboardbuilder openlast}, or open its folder with
-{cmd:dashboardbuilder openfolder}.{p_end}
+{cmd:dashboardbuilder openfolder}, until you run
+{cmd:dashboardbuilder clear} or start another dashboard.{p_end}
 
 
 {marker python}{...}
@@ -312,17 +313,20 @@ each panel embeds its own snapshot:{p_end}
 {pstd}{bf:4. Embed a map (or any HTML)}: build a self-contained HTML with another
 tool, then inline it as an {cmd:html} panel:{p_end}
 
+{phang2}{cmd:. use county_data, clear}{p_end}
 {phang2}{cmd:. * a sparkta2 choropleth, exported OFFLINE so it is self-contained}{p_end}
 {phang2}{cmd:. sparkta2 readiness, id(fips) geo(texas) type(choropleth) offline noopen export("map.html")}{p_end}
-{phang2}{cmd:. use county_data, clear}{p_end}
 {phang2}{cmd:. dashboardbuilder init , title("County explorer")}{p_end}
 {phang2}{cmd:. dashboardbuilder panel html , file("map.html") height(760) title("Readiness by county")}{p_end}
+{phang2}{cmd:. collapse (mean) readiness}{p_end}
 {phang2}{cmd:. dashboardbuilder panel kpi , values(readiness) title("Statewide average")}{p_end}
 {phang2}{cmd:. dashboardbuilder build using "county.html", replace}{p_end}
 
-{pstd}A fuller worked script ships with the package:
-{cmd:example_dashboardbuilder.do}. It builds four dashboards that exercise every
-panel type and most options, and each maps onto a common use case:{p_end}
+{pstd}A fuller worked script is {cmd:example_dashboardbuilder.do}.
+{cmd:ssc install dashboardbuilder, all} copies it, and the map script below, to
+the current folder. It builds four dashboards that use most of the options and
+every panel type except {cmd:html}, and each maps onto a common use
+case:{p_end}
 
 {p2colset 8 26 28 2}{...}
 {p2col :{bf:auto_quick}}two-minute minimal look at a collapsed table (example 1
@@ -361,9 +365,10 @@ which itself requires Stata 17 or newer).{p_end}
 {bf:What the receipt's TODO list flags}: untitled panels; Stata-date
 x variables (convert to year or a labeled string first); panels embedding more
 than 2,000 rows (collapse first); tables over 500 rows; KPI cards with more
-than 6 tiles; bar charts with more than 25 categories; a selector with static
-panels; a {opt refvalue()} that matches no value of the selector in any panel;
-missing {opt sourcenote()}; no {opt interp()} anywhere.
+than 6 tiles; bar charts with more than 25 categories; static panels on a tab
+that also has filterable ones; embedded HTML over 400 KB; a {opt refvalue()}
+that matches no value of the selector in any panel; missing
+{opt sourcenote()}; no {opt interp()} anywhere.
 
 {pstd}
 {bf:Data stay local}: everything is embedded in the file you write; nothing is
@@ -373,15 +378,22 @@ share it as you would share the underlying data.
 
 {title:Changes}
 
-{pstd}1.3.5 (02dec2026): no empty controls card: the card is hidden when a page has no selector, no tab bar, and no PDF button inside it (with {cmd:corner}, the pinned PDF button still shows).
+{pstd}1.3.5 (02dec2026): The controls card is left out when a page has no
+selector, no tab bar, and no PDF button inside it.  With {opt corner}, the PDF
+button stays pinned at the bottom right.{p_end}
 
-{pstd}1.3.4 (12nov2026): line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly; x-axis labels are capped at 8 with the last point always labeled.
+{pstd}1.3.4 (12nov2026): Line and bar charts use round axis gridlines (95, 100,
+105) and label fractional steps exactly.  The x axis shows at most eight labels,
+and the last point always has one.{p_end}
 
-{pstd}1.3.3 (09nov2026): a leading {cmd:~} in {cmd:build using} and
-{cmd:panel html, file()} is expanded; {cmd:r(ntabs)}, {cmd:r(npanels)} and
-{cmd:r(bytes)} are scalars; the receipt flags a {opt refvalue()} that matches
-no selector value; on Windows the opener uses a backslashed path; example 2's
-reference row is no longer weighted.{p_end}
+{pstd}1.3.3 (09nov2026): {cmd:build using} and {cmd:panel html, file()} accept
+paths that start with {cmd:~}.  {cmd:r(ntabs)}, {cmd:r(npanels)}, and
+{cmd:r(bytes)} are scalars, the receipt flags a {opt refvalue()} that matches no
+selector value, and the reference row in example 2 is now built from unweighted
+totals.{p_end}
+
+{pstd}1.3.2 (09nov2026): Auto-open, {cmd:openlast}, and {cmd:openfolder} work on
+Macs with Apple Silicon.{p_end}
 
 
 {title:Companion book}
@@ -398,8 +410,6 @@ Booth, E. A., and E. Teas.  January 2027.
 
 {title:Author}
 
-{pstd}Eric A. Booth, Texas 2036 Data & Research.{p_end}
-{pstd}Contact: {browse "mailto:eric.booth@texas2036.org":eric.booth@texas2036.org}
-or {browse "mailto:eric.a.booth@gmail.com":eric.a.booth@gmail.com}.{p_end}
+{pstd}Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com).{p_end}
 {pstd}This tool generalizes a hand-built county-explorer dashboard layout into a
 reusable wireframe generator.{p_end}

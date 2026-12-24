@@ -1,36 +1,37 @@
 *! version 1.3.5  02dec2026  Eric Booth / Texas 2036 Data & Research
 *! dashboardbuilder — build a self-contained, interactive HTML dashboard from Stata
-*! ----------------------------------------------------------------------------
-*!  A putdocx-style BUILDER: you call it several times, feeding it one analytic
-*!  subset at a time (each -panel- call snapshots the data currently in memory),
-*!  then -build- writes ONE self-contained HTML file: no CDN, no internet, no
-*!  external files. Charts are readable hand-rolled SVG/JS meant as a STARTER
-*!  WIREFRAME a human can open and tweak.
-*!
-*!      dashboardbuilder init , title(...) [subtitle() selector() refvalue() tx2036]
-*!      dashboardbuilder tab  , name(...) label(...)
-*!      dashboardbuilder panel <kpi|line|bar|hbar|compare|table|html> , [options]
-*!      dashboardbuilder build using file.html [, nocsv nopng notooltip pdf truepdf ///
-*!                                                 callout() sourcenote() replace noopen]
-*!      dashboardbuilder describe | clear | openlast | openfolder
-*!
-*!  ENGINE: Stata orchestrates; Stata's built-in Python integration (PyStata,
-*!  Stata 16+) does the JSON serialization and HTML templating using ONLY the
-*!  Python standard library (json, os). Nothing to pip install, ever.
-*!  See -help dashboardbuilder- for the full story and worked examples.
-*! ----------------------------------------------------------------------------
-*!  1.3.5  02dec2026  no empty controls card: the card is hidden when a page has no selector, no tab bar, and no PDF button inside it (with corner, the pinned PDF button still shows).
-*!  1.3.4  12nov2026  line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly; x-axis labels are capped at 8 with the last point always labeled.
-*!  1.3.3  09nov2026  a leading ~ in -build using- and -panel html, file()- is
-*!                    expanded from HOME (it became <cwd>/~/...); r(ntabs),
-*!                    r(npanels) and r(bytes) are scalars; the receipt flags a
-*!                    refvalue() that matches no selector value; on Windows the
-*!                    opener hands -start- a backslashed path.
-*!  1.3.2  09nov2026  auto-open, openlast, and openfolder now use macOS -open- on
-*!                    Apple Silicon Macs (c(os) is "Unix" there; was xdg-open),
-*!                    and the opener gets the path in plain double quotes (the
-*!                    compound quotes reached /bin/sh literally and failed).
-*! ----------------------------------------------------------------------------
+* ----------------------------------------------------------------------------
+*  A putdocx-style BUILDER: you call it several times, feeding it one analytic
+*  subset at a time (each -panel- call snapshots the data currently in memory),
+*  then -build- writes ONE self-contained HTML file: no CDN, no internet, no
+*  external files. Charts are readable hand-rolled SVG/JS meant as a STARTER
+*  WIREFRAME a human can open and tweak.
+*
+*      dashboardbuilder init , title(...) [subtitle() selector() refvalue() tx2036]
+*      dashboardbuilder tab  , name(...) label(...)
+*      dashboardbuilder panel <kpi|line|bar|hbar|compare|table|html> , [options]
+*      dashboardbuilder build using file.html [, nocsv nopng notooltip pdf truepdf ///
+*                                                 callout() sourcenote() replace noopen]
+*      dashboardbuilder describe | clear | openlast | openfolder
+*
+*  ENGINE: Stata orchestrates; Stata's built-in Python integration (PyStata,
+*  Stata 16+) does the JSON serialization and HTML templating using ONLY the
+*  Python standard library (json, os). Nothing to pip install, ever.
+*  See -help dashboardbuilder- for the full story and worked examples.
+* ----------------------------------------------------------------------------
+*  Version list
+*  1.3.5  02dec2026  The controls card is left out when a page has no selector,
+*                    no tab bar, and no PDF button inside it.
+*  1.3.4  12nov2026  Line and bar charts use round axis gridlines (95, 100, 105)
+*                    and label fractional steps exactly; the x axis shows at
+*                    most eight labels, and the last point always has one.
+*  1.3.3  09nov2026  -build using- and -panel html, file()- accept paths that
+*                    start with ~; r(ntabs), r(npanels), and r(bytes) are
+*                    scalars; the receipt flags a refvalue() that matches no
+*                    selector value.
+*  1.3.2  09nov2026  Auto-open, openlast, and openfolder work on Macs with
+*                    Apple Silicon.
+* ----------------------------------------------------------------------------
 
 program define dashboardbuilder, rclass
     version 16

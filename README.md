@@ -72,7 +72,7 @@ Reach for `dashboardbuilder` when you have a Stata result and want a shareable p
 - **A survey or microdata summary.** Collapse microdata to group means, then chart the groups. Start from the optional `nhanes_bp` dashboard at the end of the example do-file.
 - **A map, or a visualization you already have.** Embed any external HTML file (a sparkta2 D3 map, a saved interactive chart, a hand-built page) as a panel with `panel html , file(...)`; it is inlined so the dashboard stays one self-contained file. Start from [`example_dashboardbuilder_map.do`](example_dashboardbuilder_map.do), which builds a Texas county choropleth with `sparkta2` and drops it into a dashboard.
 
-Copy the closest dashboard and swap in your data. The help file's three numbered examples are the same code as the first three dashboards, so `help dashboardbuilder` and the do-file describe the same workflow.
+Copy the closest dashboard and swap in your data. Examples 1 to 3 in `help dashboardbuilder` are shorter versions of the first three dashboards, and example 4 is a short version of the map script.
 
 ## Layout it generates
 
@@ -90,7 +90,7 @@ Header (title/subtitle) → controls card (selector dropdown + tab bar + PDF but
 | `table` | plain table (first 500 rows; CSV has all) | `[vars()]` |
 | `html` | embed an external HTML file (e.g. a sparkta2 map) as an `<iframe>` panel, inlined so the dashboard stays one self-contained file | `file() [height()]` |
 
-All types accept `tab() title() note() interp()`. `line`, `bar`, `hbar`, and `compare` also accept `ytitle()`; the other types reject it.
+All types accept `tab() title() note() interp()`. `bar`, `hbar`, and `compare` also accept `ytitle()`. `line` accepts it but does not draw it; the other types reject it.
 
 `build using` and `panel html, file()` resolve relative paths against Stata's working directory and expand a leading `~` from `HOME` (`USERPROFILE` on Windows). `build` returns `r(file)` and the scalars `r(ntabs)`, `r(npanels)`, and `r(bytes)`.
 
@@ -108,7 +108,7 @@ PDF buttons are opt-in:
 - `truepdf`: a one-click **Download PDF** button. **Pulls `html2pdf.js` from a CDN**, so that button needs internet and won't work air-gapped (the rest of the dashboard still does); it degrades gracefully with a message when offline.
 - `corner`: float the PDF button(s) as a fixed button in the **bottom-right corner** of the page instead of the top controls card (handy above a tall embedded map, as in the county-map example above).
 
-Opening: a finished build **auto-opens in your default browser** (through the OS opener: `open` on macOS, `start` on Windows, `xdg-open` on Linux; macOS is detected from `c(machine_type)` as well as `c(os)`, since Stata reports `c(os)` as `Unix` on Apple Silicon Macs); pass `noopen` to suppress it, e.g. in batch runs or loops. The receipt also prints two clickable `browse` links, to the file and its containing folder, whose link text is the full path, so you can click to open or copy the path to navigate there yourself. Reopen the last build any time with `dashboardbuilder openlast`, or open its folder with `dashboardbuilder openfolder`.
+Opening: a finished build **auto-opens in your default browser** (through the OS opener: `open` on macOS, `start` on Windows, `xdg-open` on Linux; macOS is detected from `c(machine_type)` as well as `c(os)`, since Stata reports `c(os)` as `Unix` on Apple Silicon Macs); pass `noopen` to suppress it, e.g. in batch runs or loops. The receipt also prints two clickable `browse` links, to the file and its containing folder, whose link text is the full path, so you can click to open or copy the path to navigate there yourself. Reopen the last build with `dashboardbuilder openlast`, or open its folder with `dashboardbuilder openfolder`, until you run `dashboardbuilder clear` or start another dashboard.
 
 ## The selector (the "choose a county" pattern)
 
@@ -137,11 +137,17 @@ ssc install dashboardbuilder
 To install the development version from this repository instead:
 
 ```stata
-net install dashboardbuilder, from("https://raw.githubusercontent.com/ericabooth/dashboardbuilder-stata-public/main/") replace force
+net install dashboardbuilder, from("https://raw.githubusercontent.com/ericabooth/dashboardbuilder-stata-public/main/") replace
 help dashboardbuilder
 ```
 
 That one command copies everything the package needs (the command, the help file, and the Python engine, `dashboardbuilder.py`) straight to your adopath. There is nothing to add to the adopath by hand and nothing to `pip install`. It is the same one-line pattern as my other Stata packages at [github.com/ericabooth](https://github.com/ericabooth); re-run it any time to update.
+
+Neither `ssc install` nor `net install` copies the example scripts. This line puts them, and the county list that the map example uses, in the current folder:
+
+```stata
+net get dashboardbuilder, from("https://raw.githubusercontent.com/ericabooth/dashboardbuilder-stata-public/main/") replace
+```
 
 Try it:
 
@@ -163,7 +169,7 @@ do example_dashboardbuilder_map.do    // embeds a sparkta2 map in a dashboard (n
 
 ## What the receipt flags
 
-Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse first); tables >500 rows; KPI cards with >6 tiles; bars with >25 categories; selector declared but some panels static; a `refvalue()` that matches no selector value in any panel; missing `sourcenote()`; no `interp()` anywhere. Plus fixed reminders: search the file for `EDIT-ME`, and extend `fmtSmart()` for `$`/`%` formatting.
+Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse first); tables >500 rows; KPI cards with >6 tiles; bars with >25 categories; static panels on a tab that also has filterable ones; embedded HTML over 400 KB; a `refvalue()` that matches no selector value in any panel; missing `sourcenote()`; no `interp()` anywhere. Plus fixed reminders: search the file for `EDIT-ME`, and extend `fmtSmart()` for `$`/`%` formatting.
 
 ## Files
 
@@ -186,11 +192,10 @@ Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse 
 
 ## Changes
 
-- 1.3.5 (2 Dec 2026): no empty controls card: the card is hidden when a page has no selector, no tab bar, and no PDF button inside it (with `corner`, the pinned PDF button still shows).
-- 1.3.4 (12 Nov 2026): line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly; x-axis labels are capped at 8 with the last point always labeled.
-- 1.3.3 (9 Nov 2026): a leading `~` in `build using` and `panel html, file()` is expanded from `HOME`; it used to become `<cwd>/~/...` and fail. `r(ntabs)`, `r(npanels)`, and `r(bytes)` are now scalars. The receipt flags a `refvalue()` that matches no selector value. On Windows the opener passes `start` a backslashed path. Help fixes: example 2's reference-row `collapse` no longer weights the `(sum)` totals (it doubled the US population), five italic/bold runs that broke across lines now render, `ytitle()` is documented as line/bar/hbar/compare only, and the README quick start runs as written.
-
-- 1.3.2 (9 Nov 2026): auto-open, `openlast`, and `openfolder` now work on Apple Silicon Macs. Stata reports `c(os)` as `Unix` there, so earlier versions called `xdg-open`, which macOS does not have, and nothing opened. The opener also now receives the path in plain double quotes; the earlier compound quotes reached the shell literally, so `open` failed even where `c(os)` was `MacOSX`.
+- 1.3.5 (2 Dec 2026): The controls card is left out when a page has no selector, no tab bar, and no PDF button inside it. With `corner`, the PDF button stays pinned at the bottom right.
+- 1.3.4 (12 Nov 2026): Line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly. The x axis shows at most eight labels, and the last point always has one.
+- 1.3.3 (9 Nov 2026): `build using` and `panel html, file()` accept paths that start with `~`. `r(ntabs)`, `r(npanels)`, and `r(bytes)` are scalars, the receipt flags a `refvalue()` that matches no selector value, and the reference row in help example 2 is now built from unweighted totals.
+- 1.3.2 (9 Nov 2026): Auto-open, `openlast`, and `openfolder` work on Macs with Apple Silicon.
 
 ## Companion book
 

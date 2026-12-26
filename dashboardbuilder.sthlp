@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.7  27dec2026}{...}
+{* *! version 1.3.8  27dec2026}{...}
 {viewerjumpto "Syntax" "dashboardbuilder##syntax"}{...}
 {viewerjumpto "Description" "dashboardbuilder##description"}{...}
 {viewerjumpto "Panel types" "dashboardbuilder##paneltypes"}{...}
@@ -66,8 +66,8 @@ several times, then finish. Each {cmd:panel} call snapshots
 {it:the data currently in memory}, so the natural workflow is to load or derive one analytic
 subset, capture it as a panel, derive the next subset, capture it, and so on.
 {cmd:build} then writes {bf:a self-contained HTML file}: all data embedded as
-inline JSON, all charts drawn by readable vanilla JavaScript/SVG, with no internet
-connection, CDN, or external files needed. The file opens by double-click, works from a shared
+inline JSON, all charts drawn by commented JavaScript/SVG, with no internet
+connection, CDN, or external files needed (the {opt truepdf} button is the exception). The file opens by double-click, works from a shared
 drive or email attachment, and prints cleanly.
 
 {pstd}
@@ -98,9 +98,12 @@ for example year); {opt y(varlist)} draws one line per variable. String
 {it:x} is treated as ordered categories.{p_end}
 {p2col :{cmd:bar}}vertical bars. {opt x()} is the category; {opt y()} the
 numeric height. Value labels on {it:x} are honored, and a
-value without a label is shown as a number.{p_end}
+value without a label is shown as a number.  The label under a bar shows the
+first 12 characters of the category; the hover tooltip and the CSV download have
+the full name.{p_end}
 {p2col :{cmd:hbar}}horizontal bars; better when category names are long or
-numerous (rankings).{p_end}
+numerous (rankings).  Names are cut at 28 characters, and at 30 in
+{cmd:compare}.{p_end}
 {p2col :{cmd:compare}}bullet bars: one row per {opt x()} category, a bar for
 {opt y()}, and a {bf:|} reference marker from {opt ref(varname)} or, when a
 selector reference is set, from the reference unit's own rows (see below). All
@@ -129,7 +132,8 @@ with the selector).{p_end}
 {it:contains a variable with that name} becomes {bf:filterable}: the dashboard gets a dropdown, and
 those panels re-render showing only the rows of the chosen unit. Panels
 without the column stay static. Rows in which the selector is missing are not
-shown.
+shown.  A date selector is listed by its number, so use a string or a labeled
+variable instead.
 
 {pstd}
 With tabs, the dropdown is shown only on tabs that have at least one filterable
@@ -278,7 +282,7 @@ ran {cmd:python clear} mid-session; run {stata discard} and start again from
 {marker examples}{...}
 {title:Examples}
 
-{pstd}{bf:1. Two-minute minimal dashboard} (auto data, default theme):{p_end}
+{pstd}{bf:1. A minimal dashboard} (auto data, default theme):{p_end}
 
 {phang2}{cmd:. sysuse auto, clear}{p_end}
 {phang2}{cmd:. collapse (mean) price mpg weight, by(foreign)}{p_end}
@@ -335,7 +339,7 @@ every panel type except {cmd:html}, and each maps onto a common use
 case:{p_end}
 
 {p2colset 8 26 28 2}{...}
-{p2col :{bf:auto_quick}}two-minute minimal look at a collapsed table (example 1
+{p2col :{bf:auto_quick}}a minimal look at a collapsed table (example 1
 above); a bar chart plus a data table, default theme.{p_end}
 {p2col :{bf:state_explorer}}the "choose a unit vs. a reference" pattern (example
 2 above): a state selector, a synthetic United States reference row, tabs, KPI
@@ -386,9 +390,13 @@ keeps a copy of its columns in Stata's temporary folder until
 
 {title:Changes}
 
+{pstd}1.3.8 (27dec2026): Titles, notes, and labels are shown as typed, also when
+they contain a dollar sign or a backtick.  A table shows a year selector without
+a comma.{p_end}
+
 {pstd}1.3.7 (27dec2026): Tables show dates in their display format and years
-without a comma.  A value without a label is shown as a number.  Selector values that are numbers are listed in number order,
-line charts cover every {it:x} value of the selected unit and the reference unit,
+without a comma.  A value without a label is shown as a number.  Selector values that are numbers are
+listed in number order, line charts cover every {it:x} value of the selected unit and the reference unit,
 and {cmd:clear} deletes the panel snapshots.{p_end}
 
 {pstd}1.3.6 (25dec2026): {cmd:panel line} shows its {opt ytitle()} beside the

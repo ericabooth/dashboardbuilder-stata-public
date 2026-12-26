@@ -8,7 +8,7 @@ d bar charts, comparisons, tables, or an existing HTML page such as a map.
 d A selector changes the unit shown and can keep a reference unit on the
 d chart. Readers can download the data of a panel as CSV, save a chart as
 d PNG, and print the page to PDF. The page loads nothing from the
-d internet.
+d internet unless truepdf is given.
 d
 d Requires: Stata 16+ and a Python 3 visible to Stata (standard library
 d only; nothing to pip install). See help dashboardbuilder.
@@ -16,7 +16,7 @@ d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d License: MIT
 d Distribution-Date: 20261227
-d Version: 1.3.7
+d Version: 1.3.8
 d
 f dashboardbuilder.ado
 f dashboardbuilder.py

@@ -84,7 +84,7 @@ Header (title/subtitle) → controls card (selector dropdown + tab bar + PDF but
 |---|---|---|
 | `kpi` | big-number tiles (one row of data) | `values(varlist)` |
 | `line` | line chart, one line per y variable | `x() y(varlist)` |
-| `bar` | vertical bars | `x() y()` |
+| `bar` | vertical bars (labels show the first 12 characters of a category; the tooltip shows it in full) | `x() y()` |
 | `hbar` | horizontal bars (rankings) | `x() y()` |
 | `compare` | bullet bars with a reference marker, shared scale | `x() y() [ref()]` |
 | `table` | plain table (first 500 rows; CSV has all; dates in their display format) | `[vars()]` |
@@ -192,6 +192,7 @@ Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse 
 
 ## Changes
 
+- 1.3.8 (27 Dec 2026): Titles, notes, and labels are shown as typed, also when they contain a dollar sign or a backtick. A table shows a year selector without a comma.
 - 1.3.7 (27 Dec 2026): Tables show dates in their display format and years without a comma. A value without a label is shown as a number. Selector values that are numbers are listed in number order, line charts cover every x value of the selected unit and the reference unit, and `clear` deletes the panel snapshots.
 - 1.3.6 (25 Dec 2026): `panel line` shows its `ytitle()` beside the legend, as the bar and compare panels do.
 - 1.3.5 (2 Dec 2026): The controls card is left out when a page has no selector, no tab bar, and no PDF button inside it. With `corner`, the PDF button stays pinned at the bottom right.

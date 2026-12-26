@@ -67,10 +67,10 @@ def _dbb_capture():
                 vals = [None if v == "" else v for v in vals]
             # tables show dates in their display format, and a column of whole
             # numbers from 1800 to 2100 (years) without a thousands separator
-            if _dbb_g("DBB_P_%s_TYPE" % k) == "table" and vt[:3] != "str" and c != _dbb_g("DBB_SEL"):
+            if _dbb_g("DBB_P_%s_TYPE" % k) == "table" and vt[:3] != "str":
                 fmt = Data.getVarFormat(c)
                 num = [v for v in vals if isinstance(v, (int, float))]
-                if fmt.lstrip("%-")[:1] in ("t", "d"):
+                if fmt.lstrip("%-")[:1] in ("t", "d") and c != _dbb_g("DBB_SEL"):
                     vals = [SFIToolkit.formatValue(v, fmt).strip() if isinstance(v, (int, float)) else v for v in vals]
                 elif num and "c" not in fmt and all(v == int(v) and 1800 <= v <= 2100 for v in num):
                     plain.append(c)
@@ -132,6 +132,8 @@ def _dbb_assemble():
                 # external-HTML panel: inline the file (e.g. a sparkta2 map) as an
                 # <iframe srcdoc>. There is no JSON snapshot for these.
                 hf = _dbb_g("DBB_P_%d_HTMLFILE" % i)
+                if os.path.exists(out) and os.path.samefile(hf, out):
+                    raise ValueError("panel %d embeds this file; give the dashboard another name" % i)
                 with open(hf, encoding="utf-8") as f:
                     htmlsrc = f.read()
                 spec = {

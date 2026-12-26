@@ -1,11 +1,11 @@
-*! version 1.3.7  27dec2026  Eric Booth / Texas 2036 Data & Research
+*! version 1.3.8  27dec2026  Eric A. Booth
 *! dashboardbuilder — build a self-contained, interactive HTML dashboard from Stata
 * ----------------------------------------------------------------------------
 *  A putdocx-style BUILDER: you call it several times, feeding it one analytic
 *  subset at a time (each -panel- call snapshots the data currently in memory),
-*  then -build- writes ONE self-contained HTML file: no CDN, no internet, no
-*  external files. Charts are readable hand-rolled SVG/JS meant as a STARTER
-*  WIREFRAME a human can open and tweak.
+*  then -build- writes a self-contained HTML file: no CDN, no internet, no
+*  external files. The charts are SVG drawn by commented JavaScript that a
+*  person can open and edit.
 *
 *      dashboardbuilder init , title(...) [subtitle() selector() refvalue() tx2036]
 *      dashboardbuilder tab  , name(...) label(...)
@@ -20,11 +20,15 @@
 *  See -help dashboardbuilder- for the full story and worked examples.
 * ----------------------------------------------------------------------------
 *  Version list
+*  1.3.8  27dec2026  Titles, notes, and labels are shown as typed, also when
+*                    they hold a dollar sign or a backtick; a table shows a
+*                    year selector without a comma.
 *  1.3.7  27dec2026  Tables show dates in their display format and years without
-*                    a comma; a value without a label is shown as a number; selector values that are numbers are listed in
-*                    number order; line charts cover every x value of the
-*                    selected unit and the reference unit; -clear- deletes the
-*                    panel snapshots.
+*                    a comma; a value without a label is shown as a number;
+*                    selector values that are numbers are listed in number
+*                    order; line charts cover every x value of the selected
+*                    unit and the reference unit; -clear- deletes the panel
+*                    snapshots.
 *  1.3.6  25dec2026  -panel line- shows its ytitle() beside the legend, as the
 *                    bar and compare panels do.
 *  1.3.5  02dec2026  The controls card is left out when a page has no selector,
@@ -45,11 +49,17 @@ program define dashboardbuilder, rclass
     gettoken sub 0 : 0, parse(" ,")
     local sub = lower(`"`sub'"')
 
-    if      `"`sub'"' == "init"     _dbb_init `0'
-    else if `"`sub'"' == "tab"      _dbb_tab `0'
-    else if `"`sub'"' == "panel"    _dbb_panel `0'
+    if `"`sub'"' == "init" {
+        _dbb_init `macval(0)'
+    }
+    else if `"`sub'"' == "tab" {
+        _dbb_tab `macval(0)'
+    }
+    else if `"`sub'"' == "panel" {
+        _dbb_panel `macval(0)'
+    }
     else if `"`sub'"' == "build" {
-        _dbb_build `0'
+        _dbb_build `macval(0)'
         return local  file    `"${DBB_R_FILE}"'
         return scalar ntabs   = ${DBB_NTABS}
         return scalar npanels = ${DBB_NPANELS}
@@ -171,6 +181,15 @@ program define _dbb_tilde, rclass
     return local path `"`p'"'
 end
 
+* say — show the text of a global as it is stored, between two pieces of text
+* (Stata does not read a dollar sign, quotation mark, or backtick in it)
+program define _dbb_say
+    args g before after
+    mata: displayas("text"); printf("%s", st_local("before"))
+    mata: displayas("result"); printf("%s", st_global(st_local("g")))
+    mata: displayas("text"); printf("%s", st_local("after"))
+end
+
 program define _dbb_require_active
     if "${DBB_ACTIVE}" != "1" {
         di as err "no dashboard in progress — run {bf:dashboardbuilder init} first."
@@ -195,7 +214,7 @@ program define _dbb_init
         di as err `"theme(`theme') not recognized — use theme(simple) or theme(tx2036)"'
         exit 198
     }
-    if `"`refvalue'"' != "" & "`selector'" == "" {
+    if `: length local refvalue' > 0 & "`selector'" == "" {
         di as err "refvalue() requires selector() — the reference is a value OF the selector"
         exit 198
     }
@@ -225,21 +244,23 @@ program define _dbb_init
 
     global DBB_ACTIVE   "1"
     global DBB_DIR      `"`dir'"'
-    global DBB_TITLE    `"`title'"'
-    global DBB_SUBTITLE `"`subtitle'"'
+    global DBB_TITLE    : copy local title
+    global DBB_SUBTITLE : copy local subtitle
     global DBB_THEME    "`theme'"
     global DBB_SEL      "`selector'"
-    global DBB_SELLAB   `"`sellabel'"'
-    global DBB_REFVAL   `"`refvalue'"'
+    global DBB_SELLAB   : copy local sellabel
+    global DBB_REFVAL   : copy local refvalue
     global DBB_NTABS    "0"
     global DBB_NPANELS  "0"
     global DBB_LASTTAB  ""
 
-    di as txt "dashboardbuilder: started " as res `"`title'"' ///
-       as txt " (theme: " as res "`theme'" as txt ")"
+    di as txt "dashboardbuilder: started " _c
+    _dbb_say DBB_TITLE
+    di as txt " (theme: " as res "`theme'" as txt ")"
     if "`selector'" != "" {
-        di as txt "  selector: " as res "`selector'" ///
-           as txt cond(`"`refvalue'"' != "", `" (reference value: "`refvalue'")"', "")
+        di as txt "  selector: " as res "`selector'" _c
+        if `: length local refvalue' > 0 _dbb_say DBB_REFVAL `" (reference value: ""' `"")"'
+        di ""
         di as txt "  panels whose data contain a variable named " ///
            as res "`selector'" as txt " will be filtered by the dropdown."
     }
@@ -252,7 +273,7 @@ end
 program define _dbb_tab
     _dbb_require_active
     syntax , NAme(name) [LABel(string)]
-    if `"`label'"' == "" local label "`name'"
+    if `: length local label' == 0 local label "`name'"
     forvalues i = 1/${DBB_NTABS} {
         if "${DBB_TAB_NAME_`i'}" == "`name'" {
             di as err `"tab name "`name'" already declared"'
@@ -262,9 +283,11 @@ program define _dbb_tab
     local k = ${DBB_NTABS} + 1
     global DBB_NTABS       "`k'"
     global DBB_TAB_NAME_`k' "`name'"
-    global DBB_TAB_LAB_`k'  `"`label'"'
+    global DBB_TAB_LAB_`k'  : copy local label
     global DBB_LASTTAB      "`name'"
-    di as txt `"  tab `k' registered: "' as res `"`label'"' as txt `" (name: `name')"'
+    di as txt "  tab `k' registered: " _c
+    _dbb_say DBB_TAB_LAB_`k'
+    di as txt " (name: `name')"
 end
 
 * ═══════════════════════════════════════════════════════════════════════════
@@ -316,6 +339,22 @@ program define _dbb_panel
         syntax , FIle(string) [TAB(name) TItle(string) NOTE(string) INTERP(string) HEIGHT(integer 520)]
     }
 
+    if "`ptype'" == "html" {
+        * absolutize the path (Python reads the file at build time; its cwd differs)
+        _dbb_tilde `"`file'"'
+        local hf = subinstr(`"`r(path)'"', char(92), "/", .)
+        if substr(`"`hf'"', 1, 1) != "/" & substr(`"`hf'"', 2, 1) != ":" {
+            local hf `"`c(pwd)'/`hf'"'
+            local hf = subinstr(`"`hf'"', char(92), "/", .)
+        }
+        capture confirm file `"`hf'"'
+        if _rc {
+            di as err `"panel html: file not found — `hf'"'
+            di as err "  build the HTML first (e.g. a sparkta2 map with export()/offline), then pass its path in file()."
+            exit 601
+        }
+    }
+
     * ---- resolve the tab this panel belongs to (auto-create "main" if none) ----
     if "`tab'" == "" local tab "${DBB_LASTTAB}"
     if "`tab'" == "" {
@@ -333,26 +372,13 @@ program define _dbb_panel
 
     * ---- html panel: register an external file to inline; no data capture ------
     if "`ptype'" == "html" {
-        * absolutize the path (Python reads the file at build time; its cwd differs)
-        _dbb_tilde `"`file'"'
-        local hf = subinstr(`"`r(path)'"', char(92), "/", .)
-        if substr(`"`hf'"', 1, 1) != "/" & substr(`"`hf'"', 2, 1) != ":" {
-            local hf `"`c(pwd)'/`hf'"'
-            local hf = subinstr(`"`hf'"', char(92), "/", .)
-        }
-        capture confirm file `"`hf'"'
-        if _rc {
-            di as err `"panel html: file not found — `hf'"'
-            di as err "  build the HTML first (e.g. a sparkta2 map with export()/offline), then pass its path in file()."
-            exit 601
-        }
         local k = ${DBB_NPANELS} + 1
         global DBB_NPANELS        "`k'"
         global DBB_P_`k'_TYPE     "html"
         global DBB_P_`k'_TAB      "`tab'"
-        global DBB_P_`k'_TITLE    `"`title'"'
-        global DBB_P_`k'_NOTE     `"`note'"'
-        global DBB_P_`k'_INTERP   `"`interp'"'
+        global DBB_P_`k'_TITLE    : copy local title
+        global DBB_P_`k'_NOTE     : copy local note
+        global DBB_P_`k'_INTERP   : copy local interp
         global DBB_P_`k'_YTITLE   ""
         global DBB_P_`k'_X        ""
         global DBB_P_`k'_Y        ""
@@ -363,9 +389,9 @@ program define _dbb_panel
         global DBB_P_`k'_CAPVARS  ""
         global DBB_P_`k'_HTMLFILE `"`hf'"'
         global DBB_P_`k'_HEIGHT   "`height'"
-        di as txt `"  panel `k' captured: "' as res "html" ///
-           cond(`"`title'"' != "", `" "`title'""', "") ///
-           as txt `" — inlines `hf' (iframe, `height'px), tab(`tab')"'
+        di as txt "  panel `k' captured: " as res "html" _c
+        if `: length local title' > 0 _dbb_say DBB_P_`k'_TITLE `" ""' `"""'
+        di as txt `" — inlines `hf' (iframe, `height'px), tab(`tab')"'
         exit
     }
 
@@ -391,7 +417,7 @@ program define _dbb_panel
     local xdate 0
     if "`x'" != "" {
         local xfmt : format `x'
-        if strpos("`xfmt'", "%t") == 1 local xdate 1
+        if regexm("`xfmt'", "^%-?[td]") local xdate 1
     }
 
     * ---- register spec globals ----
@@ -399,10 +425,10 @@ program define _dbb_panel
     global DBB_NPANELS       "`k'"
     global DBB_P_`k'_TYPE    "`ptype'"
     global DBB_P_`k'_TAB     "`tab'"
-    global DBB_P_`k'_TITLE   `"`title'"'
-    global DBB_P_`k'_NOTE    `"`note'"'
-    global DBB_P_`k'_INTERP  `"`interp'"'
-    global DBB_P_`k'_YTITLE  `"`ytitle'"'
+    global DBB_P_`k'_TITLE   : copy local title
+    global DBB_P_`k'_NOTE    : copy local note
+    global DBB_P_`k'_INTERP  : copy local interp
+    global DBB_P_`k'_YTITLE  : copy local ytitle
     global DBB_P_`k'_X       "`x'"
     global DBB_P_`k'_Y       "`y' `vals'"
     global DBB_P_`k'_REF     "`ref'"
@@ -420,6 +446,7 @@ program define _dbb_panel
     * script-defined engine through __main__ explicitly.
     capture python: import __main__; __main__._dbb_capture()
     if _rc {
+        global DBB_NPANELS "`=`k' - 1'"
         di as err "the Python helper functions are missing (was -python clear- run?)."
         di as err "recover with:  {stata discard}   then start again from {bf:dashboardbuilder init}"
         exit 498
@@ -431,9 +458,9 @@ program define _dbb_panel
     }
 
     local nc : word count `capvars'
-    di as txt `"  panel `k' captured: "' as res "`ptype'" as txt ///
-       cond(`"`title'"' != "", `" "`title'""', "") ///
-       as txt " — `=_N' rows x `nc' cols, tab(`tab')" ///
+    di as txt "  panel `k' captured: " as res "`ptype'" _c
+    if `: length local title' > 0 _dbb_say DBB_P_`k'_TITLE `" ""' `"""'
+    di as txt " — `=_N' rows x `nc' cols, tab(`tab')" ///
        cond("`selcol'" != "", " [filterable by `selcol']", "")
 end
 
@@ -443,14 +470,16 @@ end
 program define _dbb_describe
     _dbb_require_active
     di as txt "{hline 64}"
-    di as txt "dashboardbuilder — in progress: " as res `"${DBB_TITLE}"'
+    di as txt "dashboardbuilder — in progress: " _c
+    _dbb_say DBB_TITLE
+    di ""
     di as txt "  theme: " as res "${DBB_THEME}" ///
        as txt cond("${DBB_SEL}" != "", "   selector: {res}${DBB_SEL}{txt}", "")
     di as txt "  tabs: ${DBB_NTABS}   panels: ${DBB_NPANELS}"
     forvalues i = 1/${DBB_NPANELS} {
-        di as txt `"    `i'. [${DBB_P_`i'_TAB}] ${DBB_P_`i'_TYPE} "' ///
-           as res `"${DBB_P_`i'_TITLE}"' ///
-           as txt "  (${DBB_P_`i'_NROWS} rows)" ///
+        di as txt "    `i'. [${DBB_P_`i'_TAB}] ${DBB_P_`i'_TYPE} " _c
+        _dbb_say DBB_P_`i'_TITLE
+        di as txt "  (${DBB_P_`i'_NROWS} rows)" ///
            cond("${DBB_P_`i'_SELCOL}" != "", " filterable", "")
     }
     di as txt "  finish with: {bf:dashboardbuilder build using yourfile.html}"
@@ -516,8 +545,8 @@ program define _dbb_build
     global DBB_PDFDL   = cond("`pdf'"     != "", "1", "0")   // self-contained print-to-PDF button
     global DBB_TRUEPDF = cond("`truepdf'" != "", "1", "0")   // one-click PDF via CDN library
     global DBB_CORNER  = cond("`corner'"  != "", "1", "0")   // float the PDF button(s) bottom-right
-    global DBB_CALLOUT `"`callout'"'
-    global DBB_SOURCES `"`sourcenote'"'
+    global DBB_CALLOUT : copy local callout
+    global DBB_SOURCES : copy local sourcenote
     global DBB_PYERR   ""
     capture python: import __main__; __main__._dbb_assemble()
     if _rc {
@@ -538,14 +567,16 @@ program define _dbb_build
     di as txt "  size     : " as res "${DBB_R_KB} KB" as txt "  (self-contained; no internet needed to view)"
     di as txt "  theme    : " as res "${DBB_THEME}"
     if "${DBB_SEL}" != "" {
-        di as txt "  selector : " as res "${DBB_SEL}" as txt " — ${DBB_R_NSELOPT} options in the dropdown" ///
-           cond(`"${DBB_REFVAL}"' != "", `"; reference = "${DBB_REFVAL}""', "")
+        di as txt "  selector : " as res "${DBB_SEL}" as txt " — ${DBB_R_NSELOPT} options in the dropdown" _c
+        if `: length global DBB_REFVAL' > 0 _dbb_say DBB_REFVAL `"; reference = ""' `"""'
+        di ""
     }
     di as txt "  tabs     : " as res "${DBB_NTABS}" as txt "   panels : " as res "${DBB_NPANELS}"
     forvalues i = 1/${DBB_NPANELS} {
-        di as txt `"    `i'. [${DBB_P_`i'_TAB}] ${DBB_P_`i'_TYPE}"' ///
-           cond(`"${DBB_P_`i'_TITLE}"' != "", `" "${DBB_P_`i'_TITLE}""', " (untitled)") ///
-           as txt "  ${DBB_P_`i'_NROWS} rows" ///
+        di as txt "    `i'. [${DBB_P_`i'_TAB}] ${DBB_P_`i'_TYPE}" _c
+        if `: length global DBB_P_`i'_TITLE' > 0 _dbb_say DBB_P_`i'_TITLE `" ""' `"""'
+        else di as txt " (untitled)" _c
+        di as txt "  ${DBB_P_`i'_NROWS} rows" ///
            cond("${DBB_P_`i'_SELCOL}" != "", "  [filters with dropdown]", "  [static]")
     }
     di as txt "  per-panel : CSV " as res cond("${DBB_CSVDL}"=="1","on","off") ///
@@ -558,12 +589,14 @@ program define _dbb_build
         di as txt "            needs internet — it will NOT work on an air-gapped machine (the rest of"
         di as txt "            the dashboard still works offline). save-as-PDF (print) is fully offline."
     }
-    di as txt "  notes     : callout " as res cond(`"${DBB_CALLOUT}"' != "","yes","no") ///
-       as txt "  |  sources " as res cond(`"${DBB_SOURCES}"' != "","yes","no")
+    di as txt "  notes     : callout " as res cond(`: length global DBB_CALLOUT' > 0,"yes","no") ///
+       as txt "  |  sources " as res cond(`: length global DBB_SOURCES' > 0,"yes","no")
     di as txt "{hline 68}"
     di as res "  what likely needs further building (this file is a STARTER):"
     forvalues t = 1/${DBB_R_NTODO} {
-        di as txt `"   - ${DBB_R_TODO_`t'}"'
+        di as txt "   - " _c
+        _dbb_say DBB_R_TODO_`t'
+        di ""
     }
     di as txt "{hline 68}"
     * Open + navigate: native SMCL {browse} links. A click opens the file (or the
@@ -582,7 +615,7 @@ program define _dbb_build
 end
 
 * ═══════════════════════════════════════════════════════════════════════════
-* pysetup — load the Python engine from dashboardbuilder.py (ships with the
+* pysetup — load the Python engine from dashboardbuilder.py (installed with the
 * package; found on the adopath or in the current folder). Loading a real .py
 * via -python script- avoids embedding python blocks in the ado (the program
 * reader cannot store them) and keeps the engine readable/maintainable.

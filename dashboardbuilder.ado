@@ -1,4 +1,4 @@
-*! version 1.3.5  02dec2026  Eric Booth / Texas 2036 Data & Research
+*! version 1.3.6  25dec2026  Eric Booth / Texas 2036 Data & Research
 *! dashboardbuilder — build a self-contained, interactive HTML dashboard from Stata
 * ----------------------------------------------------------------------------
 *  A putdocx-style BUILDER: you call it several times, feeding it one analytic
@@ -20,6 +20,8 @@
 *  See -help dashboardbuilder- for the full story and worked examples.
 * ----------------------------------------------------------------------------
 *  Version list
+*  1.3.6  25dec2026  -panel line- shows its ytitle() beside the legend, as the
+*                    bar and compare panels do.
 *  1.3.5  02dec2026  The controls card is left out when a page has no selector,
 *                    no tab bar, and no PDF button inside it.
 *  1.3.4  12nov2026  Line and bar charts use round axis gridlines (95, 100, 105)

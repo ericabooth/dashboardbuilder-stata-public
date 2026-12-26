@@ -90,7 +90,7 @@ Header (title/subtitle) → controls card (selector dropdown + tab bar + PDF but
 | `table` | plain table (first 500 rows; CSV has all) | `[vars()]` |
 | `html` | embed an external HTML file (e.g. a sparkta2 map) as an `<iframe>` panel, inlined so the dashboard stays one self-contained file | `file() [height()]` |
 
-All types accept `tab() title() note() interp()`. `bar`, `hbar`, and `compare` also accept `ytitle()`. `line` accepts it but does not draw it; the other types reject it.
+All types accept `tab() title() note() interp()`. `line`, `bar`, `hbar`, and `compare` also accept `ytitle()`; the other types reject it.
 
 `build using` and `panel html, file()` resolve relative paths against Stata's working directory and expand a leading `~` from `HOME` (`USERPROFILE` on Windows). `build` returns `r(file)` and the scalars `r(ntabs)`, `r(npanels)`, and `r(bytes)`.
 
@@ -192,6 +192,7 @@ Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse 
 
 ## Changes
 
+- 1.3.6 (25 Dec 2026): `panel line` shows its `ytitle()` beside the legend, as the bar and compare panels do.
 - 1.3.5 (2 Dec 2026): The controls card is left out when a page has no selector, no tab bar, and no PDF button inside it. With `corner`, the PDF button stays pinned at the bottom right.
 - 1.3.4 (12 Nov 2026): Line and bar charts use round axis gridlines (95, 100, 105) and label fractional steps exactly. The x axis shows at most eight labels, and the last point always has one.
 - 1.3.3 (9 Nov 2026): `build using` and `panel html, file()` accept paths that start with `~`. `r(ntabs)`, `r(npanels)`, and `r(bytes)` are scalars, the receipt flags a `refvalue()` that matches no selector value, and the reference row in help example 2 is now built from unweighted totals.

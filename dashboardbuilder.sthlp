@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.5  02dec2026}{...}
+{* *! version 1.3.6  25dec2026}{...}
 {viewerjumpto "Syntax" "dashboardbuilder##syntax"}{...}
 {viewerjumpto "Description" "dashboardbuilder##description"}{...}
 {viewerjumpto "Panel types" "dashboardbuilder##paneltypes"}{...}
@@ -176,8 +176,8 @@ panels are flagged in the receipt.{p_end}
 {phang}{opth interp(string)} one-line takeaway shown in an accent-colored
 callout under the title.{p_end}
 {phang}{opth ytitle(string)} value-axis caption shown in the legend area.
-Accepted by {cmd:bar}, {cmd:hbar}, and {cmd:compare}. {cmd:line} accepts it
-but does not draw it; the other types reject it.{p_end}
+Accepted by {cmd:line}, {cmd:bar}, {cmd:hbar}, and {cmd:compare}; the other
+types reject it.{p_end}
 
 {dlgtab:panel html (extra options)}
 
@@ -377,6 +377,9 @@ share it as you would share the underlying data.
 
 
 {title:Changes}
+
+{pstd}1.3.6 (25dec2026): {cmd:panel line} shows its {opt ytitle()} beside the
+legend, as the bar and compare panels do.{p_end}
 
 {pstd}1.3.5 (02dec2026): The controls card is left out when a page has no
 selector, no tab bar, and no PDF button inside it.  With {opt corner}, the PDF

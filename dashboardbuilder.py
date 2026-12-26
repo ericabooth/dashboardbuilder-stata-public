@@ -154,7 +154,7 @@ def _dbb_assemble():
                 xi = spec["columns"].index(spec["x"])
                 ncat = len({str(r[xi]) for r in spec["rows"]})
                 if ncat > 25:
-                    todo.append('"%s": %d bar categories will be crowded - consider a top-N or hbar' % (nm, ncat))
+                    todo.append('"%s": %d bar categories will be crowded - consider a top-N%s' % (nm, ncat, " or hbar" if spec["type"] == "bar" else ""))
         if sel:
             # Static panels on a tab that ALSO has filterable panels look
             # unresponsive (the selector shows but does nothing to them). Static
@@ -527,6 +527,7 @@ function renderLine(p){
   $("draw_"+p.id).innerHTML=svg;
   let leg=series.map(s=>`<span><span class="sw" style="background:${s.col}"></span>${esc(s.name)}</span>`).join("");
   if(refSeries.length) leg+=`<span><span class="sw" style="background:transparent;border-top:2px dashed #6C7A8D;height:0"></span>${esc(M.refvalue)} (dashed)</span>`;
+  if(p.ytitle) leg+=`<span>${esc(p.ytitle)}</span>`;
   $("leg_"+p.id).innerHTML=leg;
 }
 

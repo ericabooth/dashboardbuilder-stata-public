@@ -540,9 +540,11 @@ function renderLine(p){
   const W=880,H=300,mL=58,mR=14,mT=12,mB=30;
   const xi=colIdx(p,p.x), rows=rowsFor(p);
   const refRows = refRowsFor(p);
-  // x values of the selected unit and of the reference unit, in data order
-  const show=new Set(rows.concat(refRows||[]).map(r=>r[xi]).filter(v=>v!=null));
-  const xs=[...new Set(p.rows.map(r=>r[xi]))].filter(v=>show.has(v));
+  // x values of the selected unit in data order; one that only the reference
+  // unit has goes after the value that comes before it in that unit
+  const xseq=a=>[...new Set(a.map(r=>r[xi]).filter(v=>v!=null))];
+  const xs=xseq(rows);
+  xseq(refRows||[]).forEach((v,i,a)=>{ if(!xs.includes(v)) xs.splice(i?xs.indexOf(a[i-1])+1:0,0,v); });
   const xnum = xs.every(v=>typeof v==="number");
   const xv = xnum? xs.slice().sort((a,b)=>a-b) : xs;
   const X = v => xnum

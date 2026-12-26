@@ -7,8 +7,8 @@ d uses the data in memory at that point. Panels can be tiles, line charts,
 d bar charts, comparisons, tables, or an existing HTML page such as a map.
 d A selector changes the unit shown and can keep a reference unit on the
 d chart. Readers can download the data of a panel as CSV, save a chart as
-d PNG, and print the page to PDF. The page loads nothing from the
-d internet unless truepdf is given.
+d PNG, and print the page to PDF. The page loads nothing from the internet
+d unless you add truepdf, whose button uses a web library.
 d
 d Requires: Stata 16+ and a Python 3 visible to Stata (standard library
 d only; nothing to pip install). See help dashboardbuilder.

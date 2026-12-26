@@ -540,11 +540,17 @@ function renderLine(p){
   const W=880,H=300,mL=58,mR=14,mT=12,mB=30;
   const xi=colIdx(p,p.x), rows=rowsFor(p);
   const refRows = refRowsFor(p);
-  // x values of the selected unit in data order; one that only the reference
-  // unit has goes after the value that comes before it in that unit
+  // x values of the selected and the reference unit in data order.  If one of
+  // the two has another order: those of the selected unit, and one that only
+  // the reference unit has goes after the value that comes before it there
   const xseq=a=>[...new Set(a.map(r=>r[xi]).filter(v=>v!=null))];
-  const xs=xseq(rows);
-  xseq(refRows||[]).forEach((v,i,a)=>{ if(!xs.includes(v)) xs.splice(i?xs.indexOf(a[i-1])+1:0,0,v); });
+  const xall=xseq(p.rows), sx=xseq(rows), rx=xseq(refRows||[]);
+  const kept=a=>a.every((v,i)=>!i||xall.indexOf(v)>xall.indexOf(a[i-1]));
+  let xs=xall.filter(v=>sx.includes(v)||rx.includes(v));
+  if(!kept(sx)||!kept(rx)){
+    xs=sx;
+    rx.forEach((v,i)=>{ if(!xs.includes(v)) xs.splice(i?xs.indexOf(rx[i-1])+1:0,0,v); });
+  }
   const xnum = xs.every(v=>typeof v==="number");
   const xv = xnum? xs.slice().sort((a,b)=>a-b) : xs;
   const X = v => xnum

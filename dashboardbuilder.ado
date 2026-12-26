@@ -1,4 +1,4 @@
-*! version 1.3.8  27dec2026  Eric A. Booth
+*! version 1.3.9  27dec2026  Eric A. Booth
 *! dashboardbuilder — build a self-contained, interactive HTML dashboard from Stata
 * ----------------------------------------------------------------------------
 *  A putdocx-style BUILDER: you call it several times, feeding it one analytic
@@ -20,6 +20,9 @@
 *  See -help dashboardbuilder- for the full story and worked examples.
 * ----------------------------------------------------------------------------
 *  Version list
+*  1.3.9  27dec2026  -build using- and -panel html, file()- accept paths with a
+*                    dollar sign; objects that you define in Python keep their
+*                    values.
 *  1.3.8  27dec2026  Titles, notes, and labels are shown as typed, also when
 *                    they hold a dollar sign or a backtick; a table shows a
 *                    year selector without a comma.
@@ -60,15 +63,15 @@ program define dashboardbuilder, rclass
     }
     else if `"`sub'"' == "build" {
         _dbb_build `macval(0)'
-        return local  file    `"${DBB_R_FILE}"'
+        return local  file    : copy global DBB_R_FILE
         return scalar ntabs   = ${DBB_NTABS}
         return scalar npanels = ${DBB_NPANELS}
         return scalar bytes   = ${DBB_R_BYTES}
     }
     else if `"`sub'"' == "describe"   _dbb_describe
     else if `"`sub'"' == "clear"      _dbb_clear
-    else if `"`sub'"' == "openlast"   _dbb_openpath `"${DBB_R_FILE}"'
-    else if `"`sub'"' == "openfolder" _dbb_openpath `"${DBB_R_FILE}"' , folder
+    else if `"`sub'"' == "openlast"   _dbb_openpath
+    else if `"`sub'"' == "openfolder" _dbb_openpath , folder
     else {
         di as err `"dashboardbuilder: unknown subcommand "`sub'""'
         di as err "  valid: init | tab | panel | build | describe | clear | openlast | openfolder"
@@ -84,15 +87,16 @@ end
 * directives, so they need no subprogram.
 * ═══════════════════════════════════════════════════════════════════════════
 program define _dbb_openpath
-    gettoken path 0 : 0, parse(",")
     syntax [, folder]
-    local path = trim(`"`path'"')
-    if `"`path'"' == "" {
+    local path : copy global DBB_R_FILE
+    if `"`macval(path)'"' == "" {
         di as err "nothing to open yet — run {bf:dashboardbuilder build} first."
         exit 198
     }
-    local path = subinstr(`"`path'"', char(92), "/", .)              // forward slashes
-    if "`folder'" != "" local path = substr(`"`path'"', 1, strrpos(`"`path'"', "/") - 1)
+    local path = subinstr(`"`macval(path)'"', char(92), "/", .)              // forward slashes
+    if "`folder'" != "" {
+        local path = substr(`"`macval(path)'"', 1, strrpos(`"`macval(path)'"', "/") - 1)
+    }
 
     * Open in the OS default app: the browser for an .html file, Finder/Explorer
     * for a folder. Cross-platform branch mirrors sparkta2_open: macOS -open-,
@@ -113,11 +117,28 @@ program define _dbb_openpath
     * nothing opens.
     * -start- can read a leading /x in a forward-slashed path as a switch, so
     * Windows gets backslashes (as sparkta2_open does).
-    if strpos("`_os'", "win") local path = subinstr(`"`path'"', "/", char(92), .)
-    if      strpos("`_os'", "win") capture winexec cmd /c start "" "`path'"
-    else if `_mac'                 capture shell open "`path'"
-    else                           capture shell xdg-open "`path'" &
-    if _rc di as txt `"(could not auto-open; open this path yourself:  `path')"'
+    if strpos("`_os'", "win") {
+        local path = subinstr(`"`macval(path)'"', "/", char(92), .)
+    }
+    * the Mac and Linux shells read a dollar sign and a backtick in double quotes
+    else {
+        local path = subinstr(`"`macval(path)'"', char(36), char(92) + char(36), .)
+        local path = subinstr(`"`macval(path)'"', char(96), char(92) + char(96), .)
+    }
+    if strpos("`_os'", "win") {
+        capture winexec cmd /c start "" "`macval(path)'"
+    }
+    else if `_mac' {
+        capture shell open "`macval(path)'"
+    }
+    else {
+        capture shell xdg-open "`macval(path)'" &
+    }
+    if _rc {
+        di as txt "(could not auto-open; open this path yourself:  " _c
+        _dbb_say DBB_R_FILE "" ")"
+        di ""
+    }
 end
 
 * ═══════════════════════════════════════════════════════════════════════════
@@ -161,7 +182,7 @@ end
 * absolutized here and then opened by Python, which does not.
 program define _dbb_tilde, rclass
     args p
-    if `"`p'"' == "~" | substr(`"`p'"', 1, 2) == "~/" | substr(`"`p'"', 1, 2) == "~" + char(92) {
+    if `"`macval(p)'"' == "~" | substr(`"`macval(p)'"', 1, 2) == "~/" | substr(`"`macval(p)'"', 1, 2) == "~" + char(92) {
         local home : env HOME
         if "`c(os)'" == "Windows" {
             local up : env USERPROFILE
@@ -176,9 +197,9 @@ program define _dbb_tilde, rclass
             di as err "cannot expand ~ (HOME is not set)"
             exit 198
         }
-        local p `"`home'`=substr(`"`p'"', 2, .)'"'
+        local p = `"`home'"' + substr(`"`macval(p)'"', 2, .)
     }
-    return local path `"`p'"'
+    return local path `"`macval(p)'"'
 end
 
 * say — show the text of a global as it is stored, between two pieces of text
@@ -341,15 +362,15 @@ program define _dbb_panel
 
     if "`ptype'" == "html" {
         * absolutize the path (Python reads the file at build time; its cwd differs)
-        _dbb_tilde `"`file'"'
-        local hf = subinstr(`"`r(path)'"', char(92), "/", .)
-        if substr(`"`hf'"', 1, 1) != "/" & substr(`"`hf'"', 2, 1) != ":" {
-            local hf `"`c(pwd)'/`hf'"'
-            local hf = subinstr(`"`hf'"', char(92), "/", .)
+        _dbb_tilde `"`macval(file)'"'
+        mata: st_local("hf", subinstr(st_global("r(path)"), char(92), "/"))
+        if substr(`"`macval(hf)'"', 1, 1) != "/" & substr(`"`macval(hf)'"', 2, 1) != ":" {
+            local hf `"`c(pwd)'/`macval(hf)'"'
+            local hf = subinstr(`"`macval(hf)'"', char(92), "/", .)
         }
-        capture confirm file `"`hf'"'
+        capture confirm file `"`macval(hf)'"'
         if _rc {
-            di as err `"panel html: file not found — `hf'"'
+            di as err `"panel html: file not found — `macval(hf)'"'
             di as err "  build the HTML first (e.g. a sparkta2 map with export()/offline), then pass its path in file()."
             exit 601
         }
@@ -387,11 +408,11 @@ program define _dbb_panel
         global DBB_P_`k'_NROWS    "0"
         global DBB_P_`k'_XDATE    "0"
         global DBB_P_`k'_CAPVARS  ""
-        global DBB_P_`k'_HTMLFILE `"`hf'"'
+        global DBB_P_`k'_HTMLFILE `"`macval(hf)'"'
         global DBB_P_`k'_HEIGHT   "`height'"
         di as txt "  panel `k' captured: " as res "html" _c
         if `: length local title' > 0 _dbb_say DBB_P_`k'_TITLE `" ""' `"""'
-        di as txt `" — inlines `hf' (iframe, `height'px), tab(`tab')"'
+        di as txt `" — inlines `macval(hf)' (iframe, `height'px), tab(`tab')"'
         exit
     }
 
@@ -513,30 +534,31 @@ program define _dbb_build
         di as err "no panels captured — add at least one {bf:dashboardbuilder panel} first"
         exit 198
     }
-    _dbb_tilde `"`using'"'
-    local using = subinstr(`"`r(path)'"', char(92), "/", .)
-    if !regexm(lower(`"`using'"'), "\.html?$") {
-        local using `"`using'.html"'
+    _dbb_tilde `"`macval(using)'"'
+    mata: st_local("using", subinstr(st_global("r(path)"), char(92), "/"))
+    if !regexm(lower(`"`macval(using)'"'), "\.html?$") {
+        local using `"`macval(using)'.html"'
     }
     * absolutize BEFORE handing to Python (its cwd can differ from Stata's)
-    if substr(`"`using'"', 1, 1) != "/" & substr(`"`using'"', 2, 1) != ":" {
-        local using `"`c(pwd)'/`using'"'
-        local using = subinstr(`"`using'"', char(92), "/", .)
+    if substr(`"`macval(using)'"', 1, 1) != "/" & substr(`"`macval(using)'"', 2, 1) != ":" {
+        local using `"`c(pwd)'/`macval(using)'"'
+        local using = subinstr(`"`macval(using)'"', char(92), "/", .)
     }
-    capture confirm file `"`using'"'
+    capture confirm file `"`macval(using)'"'
     if !_rc & "`replace'" == "" {
-        di as err `"file `using' already exists — add the {bf:replace} option"'
+        di as err `"file `macval(using)' already exists — add the {bf:replace} option"'
         exit 602
     }
 
     forvalues i = 1/${DBB_NPANELS} {
-        if `"${DBB_P_`i'_HTMLFILE}"' == `"`using'"' {
+        local hf : copy global DBB_P_`i'_HTMLFILE
+        if `"`macval(hf)'"' == `"`macval(using)'"' {
             di as err "panel `i' embeds this file; give the dashboard another name"
             exit 198
         }
     }
 
-    global DBB_OUT     `"`using'"'
+    global DBB_OUT     `"`macval(using)'"'
     * per-panel CSV + PNG buttons and hover tooltips are ON by default
     * (all self-contained); noCSV / noPNG / noTOOLtip turn them off.
     global DBB_CSVDL   = cond("`csv'"     == "nocsv",     "0", "1")
@@ -563,7 +585,9 @@ program define _dbb_build
     di as txt "{hline 68}"
     di as res "dashboardbuilder: build receipt"
     di as txt "{hline 68}"
-    di as txt "  file     : " as res `"${DBB_R_FILE}"'
+    di as txt "  file     : " _c
+    _dbb_say DBB_R_FILE
+    di ""
     di as txt "  size     : " as res "${DBB_R_KB} KB" as txt "  (self-contained; no internet needed to view)"
     di as txt "  theme    : " as res "${DBB_THEME}"
     if "${DBB_SEL}" != "" {
@@ -604,14 +628,15 @@ program define _dbb_build
     * the clear to copy. {browse} takes the RAW path, never a file:// URL — a
     * file:// URL aborts Stata on macOS via NSURLComponents when the path holds
     * '@' (e.g. a Google Drive path); see _dbb_openpath.
-    local _fw  = subinstr(`"${DBB_R_FILE}"', char(92), "/", .)
-    local _dir = substr(`"`_fw'"', 1, strrpos(`"`_fw'"', "/") - 1)
-    di as txt   "  open      : " as smcl `"{browse `"`_fw'"'}"'
-    di as txt   "  folder    : " as smcl `"{browse `"`_dir'/"'}"'
+    local _fw  : copy global DBB_R_FILE
+    local _fw  = subinstr(`"`macval(_fw)'"', char(92), "/", .)
+    local _dir = substr(`"`macval(_fw)'"', 1, strrpos(`"`macval(_fw)'"', "/") - 1)
+    di as txt   "  open      : " as smcl `"{browse `"`macval(_fw)'"'}"'
+    di as txt   "  folder    : " as smcl `"{browse `"`macval(_dir)'/"'}"'
     di as txt `"  builder state kept — rerun {bf:build} with other options, or {bf:dashboardbuilder clear}."'
 
     * auto-open is ON by default (matches sparkta2); -noopen- suppresses it.
-    if "`noopen'" == "" _dbb_openpath `"${DBB_R_FILE}"'
+    if "`noopen'" == "" _dbb_openpath
 end
 
 * ═══════════════════════════════════════════════════════════════════════════

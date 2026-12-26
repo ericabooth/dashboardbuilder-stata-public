@@ -192,6 +192,7 @@ Untitled panels; Stata-date x variables; panels embedding >2,000 rows (collapse 
 
 ## Changes
 
+- 1.3.9 (27 Dec 2026): `build using` and `panel html, file()` accept paths that contain a dollar sign. Objects that you define in Python keep their values. A bar below zero has its value under the bar.
 - 1.3.8 (27 Dec 2026): Titles, notes, and labels are shown as typed, also when they contain a dollar sign or a backtick. A table shows a year selector without a comma.
 - 1.3.7 (27 Dec 2026): Tables show dates in their display format and years without a comma. A value without a label is shown as a number. Selector values that are numbers are listed in number order, line charts cover every x value of the selected unit and the reference unit, and `clear` deletes the panel snapshots.
 - 1.3.6 (25 Dec 2026): `panel line` shows its `ytitle()` beside the legend, as the bar and compare panels do.

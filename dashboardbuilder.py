@@ -10,17 +10,19 @@
 # Both report failures through the Stata global DBB_PYERR (never raise), so
 # the ado can print friendly errors.
 # ----------------------------------------------------------------------------
-import json
-import os
-import struct
+# The names start with _dbb_ because this file runs in the namespace of your own
+# Python session: a name such as Data or os there keeps its value.
+import json as _dbb_json
+import os as _dbb_os
+import struct as _dbb_struct
 
-from sfi import Data, Macro, SFIToolkit
+from sfi import Data as _dbb_Data, Macro as _dbb_Macro, SFIToolkit as _dbb_Toolkit
 
 
 def _dbb_g(name):
     """read a Stata global (empty string if unset)"""
     try:
-        return Macro.getGlobal(name)
+        return _dbb_Macro.getGlobal(name)
     except Exception:
         return ""
 
@@ -30,10 +32,10 @@ def _dbb_float(v):
     float, so 2.35 is written as 2.35 and not 2.3499999046325684"""
     if not isinstance(v, float) or v == int(v):
         return v
-    b = struct.pack("f", v)
+    b = _dbb_struct.pack("f", v)
     for d in range(6, 10):
         w = float("%.*g" % (d, v))
-        if struct.pack("f", w) == b:
+        if _dbb_struct.pack("f", w) == b:
             return w
     return v
 
@@ -56,35 +58,35 @@ def _dbb_capture():
         raw = set(_dbb_g("DBB_CAPRAW").split())
         colvals, labels, plain = [], {}, []
         for c in cols:
-            vals = Data.get(var=c, valuelabel=(c not in raw), missingval=None)
-            vt = Data.getVarType(c)
+            vals = _dbb_Data.get(var=c, valuelabel=(c not in raw), missingval=None)
+            vt = _dbb_Data.getVarType(c)
             if vt == "float":
                 vals = [_dbb_float(v) for v in vals]
             if "" in vals and vt[:3] != "str":
                 # a value without a label comes back as "": show the number
-                num = Data.get(var=c, valuelabel=False, missingval=None)
+                num = _dbb_Data.get(var=c, valuelabel=False, missingval=None)
                 vals = [v if v != "" or n is None else _dbb_str(n) for v, n in zip(vals, num)]
                 vals = [None if v == "" else v for v in vals]
             # tables show dates in their display format, and a column of whole
             # numbers from 1800 to 2100 (years) without a thousands separator
             if _dbb_g("DBB_P_%s_TYPE" % k) == "table" and vt[:3] != "str":
-                fmt = Data.getVarFormat(c)
+                fmt = _dbb_Data.getVarFormat(c)
                 num = [v for v in vals if isinstance(v, (int, float))]
                 if fmt.lstrip("%-")[:1] in ("t", "d") and c != _dbb_g("DBB_SEL"):
-                    vals = [SFIToolkit.formatValue(v, fmt).strip() if isinstance(v, (int, float)) else v for v in vals]
+                    vals = [_dbb_Toolkit.formatValue(v, fmt).strip() if isinstance(v, (int, float)) else v for v in vals]
                 elif num and "c" not in fmt and all(v == int(v) and 1800 <= v <= 2100 for v in num):
                     plain.append(c)
             colvals.append(vals)
             try:
-                labels[c] = Data.getVarLabel(c) or c
+                labels[c] = _dbb_Data.getVarLabel(c) or c
             except Exception:
                 labels[c] = c
         rows = [list(t) for t in zip(*colvals)] if colvals else []
-        with open(os.path.join(d, "panel%s.json" % k), "w", encoding="utf-8") as f:
-            json.dump({"columns": cols, "labels": labels, "plain": plain, "rows": rows}, f)
-        Macro.setGlobal("DBB_PYERR", "")
+        with open(_dbb_os.path.join(d, "panel%s.json" % k), "w", encoding="utf-8") as f:
+            _dbb_json.dump({"columns": cols, "labels": labels, "plain": plain, "rows": rows}, f)
+        _dbb_Macro.setGlobal("DBB_PYERR", "")
     except Exception as e:
-        Macro.setGlobal("DBB_PYERR", str(e))
+        _dbb_Macro.setGlobal("DBB_PYERR", str(e))
 
 
 def _dbb_esc(s):
@@ -132,7 +134,7 @@ def _dbb_assemble():
                 # external-HTML panel: inline the file (e.g. a sparkta2 map) as an
                 # <iframe srcdoc>. There is no JSON snapshot for these.
                 hf = _dbb_g("DBB_P_%d_HTMLFILE" % i)
-                if os.path.exists(out) and os.path.samefile(hf, out):
+                if _dbb_os.path.exists(out) and _dbb_os.path.samefile(hf, out):
                     raise ValueError("panel %d embeds this file; give the dashboard another name" % i)
                 with open(hf, encoding="utf-8") as f:
                     htmlsrc = f.read()
@@ -155,8 +157,8 @@ def _dbb_assemble():
                 if kb > 400:
                     todo.append('"%s" inlines %d KB of external HTML - the dashboard stays one self-contained file but grows; that is expected for an embedded map' % (nm, kb))
                 continue
-            with open(os.path.join(d, "panel%d.json" % i), encoding="utf-8") as f:
-                pd = json.load(f)
+            with open(_dbb_os.path.join(d, "panel%d.json" % i), encoding="utf-8") as f:
+                pd = _dbb_json.load(f)
             spec = {
                 "id": "p%d" % i,
                 "type": _dbb_g("DBB_P_%d_TYPE" % i),
@@ -232,7 +234,7 @@ def _dbb_assemble():
             "sources": _dbb_g("DBB_SOURCES"),
         }
         dash = {"meta": meta, "tabs": tabs, "panels": panels}
-        dj = json.dumps(dash, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\!--")
+        dj = _dbb_json.dumps(dash, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\!--")
 
         # one-click PDF pulls a library from a CDN (NOT air-gap safe); everything
         # else is fully self-contained. Empty string when the option is off.
@@ -260,16 +262,16 @@ def _dbb_assemble():
         with open(out, "wb") as f:
             f.write(page)
 
-        Macro.setGlobal("DBB_R_FILE", os.path.abspath(out))
-        Macro.setGlobal("DBB_R_BYTES", str(os.path.getsize(out)))
-        Macro.setGlobal("DBB_R_KB", str(round(os.path.getsize(out) / 1024)))
-        Macro.setGlobal("DBB_R_NSELOPT", str(len(selvalues)))
-        Macro.setGlobal("DBB_R_NTODO", str(len(todo)))
+        _dbb_Macro.setGlobal("DBB_R_FILE", _dbb_os.path.abspath(out))
+        _dbb_Macro.setGlobal("DBB_R_BYTES", str(_dbb_os.path.getsize(out)))
+        _dbb_Macro.setGlobal("DBB_R_KB", str(round(_dbb_os.path.getsize(out) / 1024)))
+        _dbb_Macro.setGlobal("DBB_R_NSELOPT", str(len(selvalues)))
+        _dbb_Macro.setGlobal("DBB_R_NTODO", str(len(todo)))
         for t, msg in enumerate(todo, start=1):
-            Macro.setGlobal("DBB_R_TODO_%d" % t, msg)
-        Macro.setGlobal("DBB_PYERR", "")
+            _dbb_Macro.setGlobal("DBB_R_TODO_%d" % t, msg)
+        _dbb_Macro.setGlobal("DBB_PYERR", "")
     except Exception as e:
-        Macro.setGlobal("DBB_PYERR", str(e))
+        _dbb_Macro.setGlobal("DBB_PYERR", str(e))
 
 
 # ----------------------------------------------------------------------------
@@ -607,7 +609,7 @@ function renderBarish(p, horizontal){
     data.forEach((d,i)=>{ const x0=mL+i*bw;
       svg+=`<rect x="${x0+bw*0.12}" y="${Math.min(Y(0),Y(d[1]))}" width="${bw*0.76}" height="${Math.abs(Y(d[1])-Y(0))}" rx="3" fill="${PAL[0]}" data-tip="${tipAttr(d[0]+": "+fmtSmart(d[1]))}"></rect>`+
            `<text x="${x0+bw/2}" y="${H-28}" text-anchor="middle" font-size="11" fill="#334155">${esc(d[0].slice(0,12))}</text>`+
-           `<text x="${x0+bw/2}" y="${Y(d[1])-6}" text-anchor="middle" font-size="11" font-weight="700" fill="${PAL[1]}">${fmtSmart(d[1])}</text>`; });
+           `<text x="${x0+bw/2}" y="${Y(d[1])+(d[1]>=0?-6:14)}" text-anchor="middle" font-size="11" font-weight="700" fill="${PAL[1]}">${fmtSmart(d[1])}</text>`; });
     if(vmin<0) svg+=`<line x1="${mL}" y1="${Y(0)}" x2="${W-mR}" y2="${Y(0)}" stroke="#94A3B8"/>`;
     svg+="</svg>"; $("draw_"+p.id).innerHTML=svg;
   }

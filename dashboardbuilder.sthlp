@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.8  27dec2026}{...}
+{* *! version 1.3.9  27dec2026}{...}
 {viewerjumpto "Syntax" "dashboardbuilder##syntax"}{...}
 {viewerjumpto "Description" "dashboardbuilder##description"}{...}
 {viewerjumpto "Panel types" "dashboardbuilder##paneltypes"}{...}
@@ -389,6 +389,10 @@ keeps a copy of its columns in Stata's temporary folder until
 
 
 {title:Changes}
+
+{pstd}1.3.9 (27dec2026): {cmd:build using} and {cmd:panel html, file()} accept
+paths that contain a dollar sign.  Objects that you define in Python keep their
+values.  A bar below zero has its value under the bar.{p_end}
 
 {pstd}1.3.8 (27dec2026): Titles, notes, and labels are shown as typed, also when
 they contain a dollar sign or a backtick.  A table shows a year selector without

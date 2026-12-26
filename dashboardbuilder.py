@@ -1,7 +1,7 @@
 # dashboardbuilder.py — the Python engine behind dashboardbuilder.ado
 # ----------------------------------------------------------------------------
 # Loaded at runtime by the ado via:  python script "dashboardbuilder.py"
-# Uses ONLY the Python standard library (json, os) + Stata's sfi bridge.
+# Uses ONLY the Python standard library (json, os, struct) + Stata's sfi bridge.
 # Nothing here talks to the network; nothing needs pip.
 #
 # Two entry points, called as one-liners from the ado:
@@ -12,8 +12,9 @@
 # ----------------------------------------------------------------------------
 import json
 import os
+import struct
 
-from sfi import Data, Macro
+from sfi import Data, Macro, SFIToolkit
 
 
 def _dbb_g(name):
@@ -22,6 +23,26 @@ def _dbb_g(name):
         return Macro.getGlobal(name)
     except Exception:
         return ""
+
+
+def _dbb_float(v):
+    """a float (4-byte) value with the fewest digits that give back the same
+    float, so 2.35 is written as 2.35 and not 2.3499999046325684"""
+    if not isinstance(v, float) or v == int(v):
+        return v
+    b = struct.pack("f", v)
+    for d in range(6, 10):
+        w = float("%.*g" % (d, v))
+        if struct.pack("f", w) == b:
+            return w
+    return v
+
+
+def _dbb_str(v):
+    """text of a selector value as the page shows it (2003, not 2003.0)"""
+    if isinstance(v, float) and v == int(v):
+        v = int(v)
+    return str(v)
 
 
 def _dbb_capture():
@@ -33,9 +54,26 @@ def _dbb_capture():
         d = _dbb_g("DBB_DIR")
         cols = _dbb_g("DBB_CAP").split()
         raw = set(_dbb_g("DBB_CAPRAW").split())
-        colvals, labels = [], {}
+        colvals, labels, plain = [], {}, []
         for c in cols:
             vals = Data.get(var=c, valuelabel=(c not in raw), missingval=None)
+            vt = Data.getVarType(c)
+            if vt == "float":
+                vals = [_dbb_float(v) for v in vals]
+            if "" in vals and vt[:3] != "str":
+                # a value without a label comes back as "": show the number
+                num = Data.get(var=c, valuelabel=False, missingval=None)
+                vals = [v if v != "" or n is None else _dbb_str(n) for v, n in zip(vals, num)]
+                vals = [None if v == "" else v for v in vals]
+            # tables show dates in their display format, and a column of whole
+            # numbers from 1800 to 2100 (years) without a thousands separator
+            if _dbb_g("DBB_P_%s_TYPE" % k) == "table" and vt[:3] != "str" and c != _dbb_g("DBB_SEL"):
+                fmt = Data.getVarFormat(c)
+                num = [v for v in vals if isinstance(v, (int, float))]
+                if fmt.lstrip("%-")[:1] in ("t", "d"):
+                    vals = [SFIToolkit.formatValue(v, fmt).strip() if isinstance(v, (int, float)) else v for v in vals]
+                elif num and "c" not in fmt and all(v == int(v) and 1800 <= v <= 2100 for v in num):
+                    plain.append(c)
             colvals.append(vals)
             try:
                 labels[c] = Data.getVarLabel(c) or c
@@ -43,7 +81,7 @@ def _dbb_capture():
                 labels[c] = c
         rows = [list(t) for t in zip(*colvals)] if colvals else []
         with open(os.path.join(d, "panel%s.json" % k), "w", encoding="utf-8") as f:
-            json.dump({"columns": cols, "labels": labels, "rows": rows}, f)
+            json.dump({"columns": cols, "labels": labels, "plain": plain, "rows": rows}, f)
         Macro.setGlobal("DBB_PYERR", "")
     except Exception as e:
         Macro.setGlobal("DBB_PYERR", str(e))
@@ -129,14 +167,14 @@ def _dbb_assemble():
                 "y": _dbb_g("DBB_P_%d_Y" % i).split(),
                 "ref": _dbb_g("DBB_P_%d_REF" % i),
                 "selcol": _dbb_g("DBB_P_%d_SELCOL" % i),
-                "columns": pd["columns"], "labels": pd["labels"], "rows": pd["rows"],
+                "columns": pd["columns"], "labels": pd["labels"], "plain": pd["plain"], "rows": pd["rows"],
             }
             panels.append(spec)
             if spec["selcol"]:
                 si = spec["columns"].index(spec["selcol"])
                 for r in spec["rows"]:
-                    if r[si] is not None:
-                        selvalues.add(str(r[si]))
+                    if r[si] is not None and r[si] != "":
+                        selvalues.add(_dbb_str(r[si]))
             # receipt TODO heuristics -------------------------------------------------
             nm = spec["title"] or ("panel %d" % i)
             if not spec["title"]:
@@ -192,7 +230,7 @@ def _dbb_assemble():
             "sources": _dbb_g("DBB_SOURCES"),
         }
         dash = {"meta": meta, "tabs": tabs, "panels": panels}
-        dj = json.dumps(dash, separators=(",", ":")).replace("</", "<\\/")
+        dj = json.dumps(dash, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\!--")
 
         # one-click PDF pulls a library from a CDN (NOT air-gap safe); everything
         # else is fully self-contained. Empty string when the option is off.
@@ -216,8 +254,9 @@ def _dbb_assemble():
                 .replace("__HDBORDER__", th["hdborder"])
                 .replace("__PDFLIB__", pdflib)
                 .replace("__DASH_JSON__", dj))
-        with open(out, "w", encoding="utf-8") as f:
-            f.write(html)
+        page = html.encode("utf-8", "replace")
+        with open(out, "wb") as f:
+            f.write(page)
 
         Macro.setGlobal("DBB_R_FILE", os.path.abspath(out))
         Macro.setGlobal("DBB_R_BYTES", str(os.path.getsize(out)))
@@ -362,6 +401,7 @@ function fmtSmart(v){
   if(a>=1000) return Math.round(v).toLocaleString("en-US");
   if(a>=100) return v.toFixed(0);
   if(a>=1) return v.toFixed(1);
+  if(a>0 && a<0.01) return String(+v.toPrecision(2));
   return v.toFixed(2);
 }
 // Round axis gridlines: a 1, 2, 2.5 or 5 x 10^k step giving about five
@@ -373,8 +413,11 @@ function niceAxis(lo, hi){
   const ticks=[]; for(let i=0;i<=Math.round((b-a)/step);i++) ticks.push(+(a+i*step).toFixed(10));
   // decimals the step needs (2.5 -> 1, 0.25 -> 2), so a 102.5 gridline is
   // not labeled 103 by fmtSmart's whole-number rounding above 100
-  let dec=0; while(dec<6 && Math.abs(step*Math.pow(10,dec)-Math.round(step*Math.pow(10,dec)))>1e-9) dec++;
-  return {lo:a, hi:b, ticks:ticks, fmt:v=>(dec>0 && Math.abs(v)<1000)? String(+v.toFixed(dec)) : fmtSmart(v)};
+  const top=Math.max(Math.abs(a),Math.abs(b));
+  const u=top>=1e9?1e9:(top>=1e6?1e6:1), s1=step/u;   // one unit (B, M, or none) for the axis
+  let dec=0; while(dec<10 && Math.abs(s1*Math.pow(10,dec)-Math.round(s1*Math.pow(10,dec)))>1e-6*s1*Math.pow(10,dec)) dec++;
+  return {lo:a, hi:b, ticks:ticks, fmt:v=>u>1 ? (v===0?"0":(v/u).toFixed(Math.max(1,dec))+(u===1e9?"B":"M"))
+                                             : v.toLocaleString("en-US",{maximumFractionDigits:dec})};
 }
 // X-axis label positions: every point when there are few, otherwise an even
 // stride (preferring one that lands on the last point) with at most 8 labels.
@@ -407,9 +450,10 @@ function refRowsFor(p){
   // selector dropdown (union of values across filterable panels; refvalue first)
   const vals = new Set();
   DASH.panels.forEach(p=>{ if(p.selcol){ const si=colIdx(p,p.selcol);
-    p.rows.forEach(r=>{ if(r[si]!=null) vals.add(String(r[si])); }); }});
+    p.rows.forEach(r=>{ if(r[si]!=null && r[si]!=="") vals.add(String(r[si])); }); }});
   if(M.selector && vals.size){
     let arr=[...vals].sort();
+    if(arr.every(v=>v.trim()!=="" && isFinite(v))) arr.sort((a,b)=>a-b);   // numbers in number order
     if(M.refvalue && arr.includes(M.refvalue)) arr=[M.refvalue, ...arr.filter(x=>x!==M.refvalue)];
     state.sel = arr[0];
     $("sellabel").textContent = M.sellabel;
@@ -486,12 +530,15 @@ function pickTab(t){ state.tab=t; renderAll(); }
 function pickSel(v){ state.sel=v; $("selsel").value=v; renderAll(); }
 
 // =========================== renderers (EDIT-ME: plain SVG) =================
-function svgOpen(W,H,label){ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}">`; }
+function svgOpen(W,H,label){ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tipAttr(label)}">`; }
 
 function renderLine(p){
   const W=880,H=300,mL=58,mR=14,mT=12,mB=30;
   const xi=colIdx(p,p.x), rows=rowsFor(p);
-  const xs=[...new Set(rows.map(r=>r[xi]).filter(v=>v!=null))];
+  const refRows = refRowsFor(p);
+  // x values of the selected unit and of the reference unit, in data order
+  const show=new Set(rows.concat(refRows||[]).map(r=>r[xi]).filter(v=>v!=null));
+  const xs=[...new Set(p.rows.map(r=>r[xi]))].filter(v=>show.has(v));
   const xnum = xs.every(v=>typeof v==="number");
   const xv = xnum? xs.slice().sort((a,b)=>a-b) : xs;
   const X = v => xnum
@@ -501,7 +548,6 @@ function renderLine(p){
       pts: rows.filter(r=>r[xi]!=null&&r[colIdx(p,yc)]!=null)
                .map(r=>[r[xi], r[colIdx(p,yc)]])
                .sort((a,b)=> xnum? a[0]-b[0] : xv.indexOf(a[0])-xv.indexOf(b[0]))}));
-  const refRows = refRowsFor(p);
   const refSeries = refRows ? p.y.map((yc,si)=>({name:colLab(p,yc), col:PAL[si%PAL.length],
       pts: refRows.filter(r=>r[xi]!=null&&r[colIdx(p,yc)]!=null)
                   .map(r=>[r[xi], r[colIdx(p,yc)]])
@@ -542,7 +588,7 @@ function renderBarish(p, horizontal){
     let svg=svgOpen(W,H,p.title||"bar chart");
     const X=v=>mL+(W-mL-mR)*((v-vmin)/span);
     data.forEach((d,i)=>{ const y0=8+i*rowH;
-      svg+=`<text x="${mL-8}" y="${y0+15}" text-anchor="end" font-size="12" fill="#334155">${esc(d[0]).slice(0,28)}</text>`+
+      svg+=`<text x="${mL-8}" y="${y0+15}" text-anchor="end" font-size="12" fill="#334155">${esc(d[0].slice(0,28))}</text>`+
            `<rect x="${Math.min(X(0),X(d[1]))}" y="${y0+3}" width="${Math.abs(X(d[1])-X(0))}" height="${rowH-9}" rx="3" fill="${PAL[0]}" data-tip="${tipAttr(d[0]+": "+fmtSmart(d[1]))}"></rect>`+
            `<text x="${X(d[1])+(d[1]>=0?6:-6)}" y="${y0+15}" text-anchor="${d[1]>=0?"start":"end"}" font-size="11" font-weight="700" fill="${PAL[1]}">${fmtSmart(d[1])}</text>`; });
     if(vmin<0) svg+=`<line x1="${X(0)}" y1="4" x2="${X(0)}" y2="${H-4}" stroke="#94A3B8"/>`;
@@ -558,7 +604,7 @@ function renderBarish(p, horizontal){
            `<text x="${mL-8}" y="${gy+4}" text-anchor="end" font-size="11" fill="#6C7A8D">${vax.fmt(tv)}</text>`; });
     data.forEach((d,i)=>{ const x0=mL+i*bw;
       svg+=`<rect x="${x0+bw*0.12}" y="${Math.min(Y(0),Y(d[1]))}" width="${bw*0.76}" height="${Math.abs(Y(d[1])-Y(0))}" rx="3" fill="${PAL[0]}" data-tip="${tipAttr(d[0]+": "+fmtSmart(d[1]))}"></rect>`+
-           `<text x="${x0+bw/2}" y="${H-28}" text-anchor="middle" font-size="11" fill="#334155">${esc(d[0]).slice(0,12)}</text>`+
+           `<text x="${x0+bw/2}" y="${H-28}" text-anchor="middle" font-size="11" fill="#334155">${esc(d[0].slice(0,12))}</text>`+
            `<text x="${x0+bw/2}" y="${Y(d[1])-6}" text-anchor="middle" font-size="11" font-weight="700" fill="${PAL[1]}">${fmtSmart(d[1])}</text>`; });
     if(vmin<0) svg+=`<line x1="${mL}" y1="${Y(0)}" x2="${W-mR}" y2="${Y(0)}" stroke="#94A3B8"/>`;
     svg+="</svg>"; $("draw_"+p.id).innerHTML=svg;
@@ -588,7 +634,7 @@ function renderCompare(p){
   data.forEach((d,i)=>{ const cy=8+i*rowH;
     const bx=Math.min(X(d[1]),zeroX), bw=Math.abs(X(d[1])-zeroX);
     const tt=d[0]+": "+fmtSmart(d[1])+(d[2]!=null?"  (reference "+fmtSmart(d[2])+")":"");
-    svg+=`<text x="${mL-10}" y="${cy+18}" text-anchor="end" font-size="12" fill="#334155">${esc(d[0]).slice(0,30)}</text>`+
+    svg+=`<text x="${mL-10}" y="${cy+18}" text-anchor="end" font-size="12" fill="#334155">${esc(d[0].slice(0,30))}</text>`+
          `<rect x="${plotL}" y="${cy+4}" width="${plotR-plotL}" height="${rowH-13}" rx="4" fill="#EEF1F6"/>`+
          (vmin<0?`<line x1="${zeroX}" y1="${cy+2}" x2="${zeroX}" y2="${cy+rowH-7}" stroke="#94A3B8" stroke-dasharray="2 2"/>`:``)+
          `<rect x="${bx}" y="${cy+5}" width="${bw}" height="${rowH-15}" rx="3" fill="${PAL[0]}" opacity=".9" data-tip="${tipAttr(tt)}"></rect>`+
@@ -621,7 +667,7 @@ function renderTable(p){
   let html='<div style="overflow-x:auto"><table class="dbb"><thead><tr>';
   p.columns.forEach(c=>{ html+=`<th>${esc(colLab(p,c))}</th>`; });
   html+="</tr></thead><tbody>";
-  rows.slice(0,cap).forEach(r=>{ html+="<tr>"+r.map(v=>`<td>${v==null?"":esc(typeof v==="number"?fmtSmart(v):String(v))}</td>`).join("")+"</tr>"; });
+  rows.slice(0,cap).forEach(r=>{ html+="<tr>"+r.map((v,j)=>`<td>${v==null?"":esc(typeof v==="number" && !p.plain.includes(p.columns[j])?fmtSmart(v):String(v))}</td>`).join("")+"</tr>"; });
   html+="</tbody></table></div>";
   if(rows.length>cap) html+=`<p class="note">showing first ${cap} of ${rows.length} rows; the CSV download has all rows</p>`;
   $("draw_"+p.id).innerHTML=html; $("leg_"+p.id).innerHTML="";
@@ -654,6 +700,7 @@ function renderAll(){
   const ctl=$("controls");
   if(ctl) ctl.classList.toggle("hide", [...ctl.children].every(k=>k.classList.contains("hide")));
   DASH.panels.filter(p=>p.tab===state.tab).forEach(p=>{
+    $("leg_"+p.id).innerHTML="";
     if(p.type==="line") renderLine(p);
     else if(p.type==="bar") renderBarish(p,false);
     else if(p.type==="hbar") renderBarish(p,true);
@@ -674,7 +721,7 @@ function saveBlob(blob, name){
 function panelFile(pid,ext){ const p=DASH.panels.find(q=>q.id===pid);
   return ((p.title||pid)+(p.selcol&&state.sel?"_"+state.sel:"")).replace(/[^\w]+/g,"_")+"."+ext; }
 
-function csvEscape(v){ v=(v==null?"":String(v)); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function csvEscape(v){ v=(v==null?"":String(v)); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function csvPanel(pid){
   const p=DASH.panels.find(q=>q.id===pid);
   const rows=[p.columns].concat(rowsFor(p));

@@ -1,6 +1,6 @@
 *! example_dashboardbuilder.do — worked examples for -dashboardbuilder-
 *! ----------------------------------------------------------------------------
-*!  Builds FOUR dashboards from datasets that ship with Stata (no downloads,
+*!  Builds dashboards from datasets that ship with Stata (no downloads,
 *!  except one optional web example at the end), using most options and every
 *!  panel type except html. Outputs land in ./dashboard_examples/ next to
 *!  wherever you run this from. Open the .html files by double-clicking; no

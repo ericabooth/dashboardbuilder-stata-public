@@ -1,4 +1,4 @@
-*! version 1.3.6  25dec2026  Eric Booth / Texas 2036 Data & Research
+*! version 1.3.7  27dec2026  Eric Booth / Texas 2036 Data & Research
 *! dashboardbuilder — build a self-contained, interactive HTML dashboard from Stata
 * ----------------------------------------------------------------------------
 *  A putdocx-style BUILDER: you call it several times, feeding it one analytic
@@ -20,6 +20,11 @@
 *  See -help dashboardbuilder- for the full story and worked examples.
 * ----------------------------------------------------------------------------
 *  Version list
+*  1.3.7  27dec2026  Tables show dates in their display format and years without
+*                    a comma; a value without a label is shown as a number; selector values that are numbers are listed in
+*                    number order; line charts cover every x value of the
+*                    selected unit and the reference unit; -clear- deletes the
+*                    panel snapshots.
 *  1.3.6  25dec2026  -panel line- shows its ytitle() beside the legend, as the
 *                    bar and compare panels do.
 *  1.3.5  02dec2026  The controls card is left out when a page has no selector,
@@ -182,11 +187,6 @@ program define _dbb_init
                             REFVALue(string) TX2036 THEME(string)]
     _dbb_pycheck
     _dbb_pysetup
-    if "${DBB_ACTIVE}" == "1" {
-        di as txt "(discarding the previous unfinished dashboard; starting fresh)"
-        _dbb_clear
-    }
-
     * theme: tx2036 flag wins; else theme(); else simple
     if "`tx2036'" != "" local theme "tx2036"
     if "`theme'" == ""  local theme "simple"
@@ -198,6 +198,11 @@ program define _dbb_init
     if `"`refvalue'"' != "" & "`selector'" == "" {
         di as err "refvalue() requires selector() — the reference is a value OF the selector"
         exit 198
+    }
+
+    if "${DBB_ACTIVE}" == "1" {
+        di as txt "(discarding the previous dashboard; starting fresh)"
+        _dbb_clear
     }
 
     * working dir for panel snapshots (unique per init; lives in c(tmpdir)).
@@ -331,7 +336,7 @@ program define _dbb_panel
         * absolutize the path (Python reads the file at build time; its cwd differs)
         _dbb_tilde `"`file'"'
         local hf = subinstr(`"`r(path)'"', char(92), "/", .)
-        if substr(`"`hf'"', 1, 1) != "/" & strpos(`"`hf'"', ":") == 0 {
+        if substr(`"`hf'"', 1, 1) != "/" & substr(`"`hf'"', 2, 1) != ":" {
             local hf `"`c(pwd)'/`hf'"'
             local hf = subinstr(`"`hf'"', char(92), "/", .)
         }
@@ -421,6 +426,7 @@ program define _dbb_panel
     }
     if `"${DBB_PYERR}"' != "" {
         di as err `"panel snapshot failed in Python: ${DBB_PYERR}"'
+        global DBB_NPANELS "`=`k' - 1'"
         exit 498
     }
 
@@ -455,6 +461,13 @@ end
 * clear — abandon the current build and drop all state
 * ═══════════════════════════════════════════════════════════════════════════
 program define _dbb_clear
+    * the panel snapshots are copies of the data, so delete them as well
+    if `"${DBB_DIR}"' != "" & "${DBB_NPANELS}" != "" {
+        forvalues i = 1/${DBB_NPANELS} {
+            capture erase `"${DBB_DIR}/panel`i'.json"'
+        }
+        capture rmdir `"${DBB_DIR}"'
+    }
     capture macro drop DBB_*
     di as txt "dashboardbuilder: state cleared."
 end
@@ -473,11 +486,11 @@ program define _dbb_build
     }
     _dbb_tilde `"`using'"'
     local using = subinstr(`"`r(path)'"', char(92), "/", .)
-    if strpos(`"`using'"', ".html") == 0 & strpos(`"`using'"', ".htm") == 0 {
+    if !regexm(lower(`"`using'"'), "\.html?$") {
         local using `"`using'.html"'
     }
     * absolutize BEFORE handing to Python (its cwd can differ from Stata's)
-    if substr(`"`using'"', 1, 1) != "/" & strpos(`"`using'"', ":") == 0 {
+    if substr(`"`using'"', 1, 1) != "/" & substr(`"`using'"', 2, 1) != ":" {
         local using `"`c(pwd)'/`using'"'
         local using = subinstr(`"`using'"', char(92), "/", .)
     }
@@ -485,6 +498,13 @@ program define _dbb_build
     if !_rc & "`replace'" == "" {
         di as err `"file `using' already exists — add the {bf:replace} option"'
         exit 602
+    }
+
+    forvalues i = 1/${DBB_NPANELS} {
+        if `"${DBB_P_`i'_HTMLFILE}"' == `"`using'"' {
+            di as err "panel `i' embeds this file; give the dashboard another name"
+            exit 198
+        }
     }
 
     global DBB_OUT     `"`using'"'

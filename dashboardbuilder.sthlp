@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.3.6  25dec2026}{...}
+{* *! version 1.3.7  27dec2026}{...}
 {viewerjumpto "Syntax" "dashboardbuilder##syntax"}{...}
 {viewerjumpto "Description" "dashboardbuilder##description"}{...}
 {viewerjumpto "Panel types" "dashboardbuilder##paneltypes"}{...}
@@ -65,7 +65,7 @@ download buttons, themed styling){p_end}
 several times, then finish. Each {cmd:panel} call snapshots
 {it:the data currently in memory}, so the natural workflow is to load or derive one analytic
 subset, capture it as a panel, derive the next subset, capture it, and so on.
-{cmd:build} then writes {bf:one self-contained HTML file}: all data embedded as
+{cmd:build} then writes {bf:a self-contained HTML file}: all data embedded as
 inline JSON, all charts drawn by readable vanilla JavaScript/SVG, with no internet
 connection, CDN, or external files needed. The file opens by double-click, works from a shared
 drive or email attachment, and prints cleanly.
@@ -97,7 +97,8 @@ one row (per selector unit) first: the first visible row supplies the values.{p_
 for example year); {opt y(varlist)} draws one line per variable. String
 {it:x} is treated as ordered categories.{p_end}
 {p2col :{cmd:bar}}vertical bars. {opt x()} is the category; {opt y()} the
-numeric height. Value labels on {it:x} are honored.{p_end}
+numeric height. Value labels on {it:x} are honored, and a
+value without a label is shown as a number.{p_end}
 {p2col :{cmd:hbar}}horizontal bars; better when category names are long or
 numerous (rankings).{p_end}
 {p2col :{cmd:compare}}bullet bars: one row per {opt x()} category, a bar for
@@ -105,7 +106,11 @@ numerous (rankings).{p_end}
 selector reference is set, from the reference unit's own rows (see below). All
 rows share one scale, so bar lengths are comparable.{p_end}
 {p2col :{cmd:table}}plain table of {opt vars(varlist)} (default: all
-variables). Renders the first 500 rows; the CSV download has all rows.{p_end}
+variables). Renders the first 500 rows; the CSV download has all rows. Dates are
+shown in their display format, and a variable that holds only whole numbers from
+1800 to 2100, such as a year, is shown without a comma. Other numbers are
+rounded for reading (4099 is shown as 4,099 and 6072.42 as 6,072); the CSV
+download has the values.{p_end}
 {p2col :{cmd:html}}embed an external HTML file named in {opt file(string)} (for
 example a sparkta2 map or any saved interactive chart). The file's
 contents are inlined into an {cmd:<iframe>}, so the dashboard stays one
@@ -123,7 +128,8 @@ with the selector).{p_end}
 {cmd:selector(county)}). Any panel whose captured data
 {it:contains a variable with that name} becomes {bf:filterable}: the dashboard gets a dropdown, and
 those panels re-render showing only the rows of the chosen unit. Panels
-without the column stay static.
+without the column stay static. Rows in which the selector is missing are not
+shown.
 
 {pstd}
 With tabs, the dropdown is shown only on tabs that have at least one filterable
@@ -136,7 +142,7 @@ static therefore reads as a selection-independent overview.
 reference unit, for example {cmd:refvalue("Texas (statewide)")} or
 {cmd:refvalue("United States")}. Effects: the value is pinned to the top of the
 dropdown; {cmd:line} panels overlay the reference unit's series as dashed
-lines; {cmd:compare} panels place the {bf:|} marker at the reference unit's
+lines (the horizontal axis covers every {it:x} value of either unit); {cmd:compare} panels place the {bf:|} marker at the reference unit's
 value when no {opt ref()} variable was given. Build the reference row yourself
 (for example {cmd:collapse} + {cmd:append}) before capturing panels; it is
 ordinary data.
@@ -192,12 +198,12 @@ more, for example {cmd:height(760)}.{p_end}
 {dlgtab:build}
 
 {phang}{cmd:using} {it:filename.html} output path; ".html" is appended if
-missing. Relative paths resolve against Stata's current working directory, and a
+the name does not end in .html or .htm. Relative paths resolve against Stata's current working directory, and a
 leading {cmd:~} is expanded from {cmd:HOME} ({cmd:USERPROFILE} on
 Windows).{p_end}
 {phang}{opt replace} overwrite an existing file.{p_end}
 
-{pmore}{it:Per-panel buttons and tooltips are ON by default; all three are fully}
+{pmore}{it:Per-panel buttons and tooltips are ON by default and are fully}
 {it:self-contained (no internet). Turn them off with:}{p_end}
 {phang}{opt nocsv} drop the per-panel CSV download button (CSV downloads the
 panel's rows, filtered to the current selection).{p_end}
@@ -217,8 +223,8 @@ offline.{p_end}
 {phang}{opt truepdf} add a one-click {bf:Download PDF} button.
 {err:This pulls a JavaScript library (html2pdf.js) from a CDN}, so this one
 button needs internet and will {bf:not} work on an air-gapped machine; the rest
-of the dashboard still works offline. The button degrades gracefully (it alerts
-and points the user to Save as PDF) when the library cannot load.{p_end}
+of the dashboard still works offline. When the library cannot load, the button
+shows a message that points the reader to Save as PDF.{p_end}
 {phang}{opt corner} float the global PDF button(s) ({bf:Save as PDF} /
 {bf:Download PDF}) as a fixed button in the {bf:bottom-right corner} of the page,
 instead of in the top controls card. Handy when the top of the dashboard is
@@ -236,7 +242,7 @@ as {cmd:c(os)}, because Stata reports {cmd:c(os)} as {cmd:Unix} on Apple Silicon
 Macs. Pass {opt noopen} to suppress that, for example in
 batch runs or loops that build many files at once.{p_end}
 
-{pmore}The build receipt also prints two clickable {bf:browse} links, to the
+{pmore}The build receipt also prints clickable {bf:browse} links to the
 finished file and its containing folder, whose link text is the
 full path, so a click opens it and you can also copy the path to navigate there
 yourself. Reopen the last-built dashboard with
@@ -246,12 +252,12 @@ yourself. Reopen the last-built dashboard with
 
 
 {marker python}{...}
-{title:Python requirements (read once, then forget)}
+{title:Python requirements}
 
 {pstd}
 {cmd:dashboardbuilder} uses Stata's built-in Python integration (Stata 16+) for
 JSON serialization and HTML templating. It uses
-{bf:only the Python standard library} ({cmd:json}, {cmd:os}): you do not need to install Python packages.
+{bf:only the Python standard library} ({cmd:json}, {cmd:os}, {cmd:struct}): you do not need to install Python packages.
 The only requirement is that Stata can see a Python 3 interpreter.
 
 {pstd}Every {cmd:init} checks this and stops with instructions if not. To set
@@ -324,7 +330,7 @@ tool, then inline it as an {cmd:html} panel:{p_end}
 
 {pstd}A fuller worked script is {cmd:example_dashboardbuilder.do}.
 {cmd:ssc install dashboardbuilder, all} copies it, and the map script below, to
-the current folder. It builds four dashboards that use most of the options and
+the current folder. It builds dashboards that use most of the options and
 every panel type except {cmd:html}, and each maps onto a common use
 case:{p_end}
 
@@ -373,10 +379,17 @@ that matches no value of the selector in any panel; missing
 {pstd}
 {bf:Data stay local}: everything is embedded in the file you write; nothing is
 uploaded anywhere. Anyone you send the file to can read the data out of it, so
-share it as you would share the underlying data.
+share it as you would share the underlying data. Each {cmd:panel} call also
+keeps a copy of its columns in Stata's temporary folder until
+{cmd:dashboardbuilder clear} or the next {cmd:init} deletes it.
 
 
 {title:Changes}
+
+{pstd}1.3.7 (27dec2026): Tables show dates in their display format and years
+without a comma.  A value without a label is shown as a number.  Selector values that are numbers are listed in number order,
+line charts cover every {it:x} value of the selected unit and the reference unit,
+and {cmd:clear} deletes the panel snapshots.{p_end}
 
 {pstd}1.3.6 (25dec2026): {cmd:panel line} shows its {opt ytitle()} beside the
 legend, as the bar and compare panels do.{p_end}

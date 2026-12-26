@@ -2,7 +2,7 @@ v 3
 d dashboardbuilder: build a self-contained interactive HTML dashboard from Stata
 d
 d A putdocx-style builder: init -> tab -> panel -> build. Each panel call
-d snapshots the data currently in memory; build writes ONE self-contained
+d snapshots the data currently in memory; build writes a self-contained
 d HTML file (inline JSON data, readable vanilla SVG/JS charts, no CDN).
 d Tabs; kpi/line/bar/hbar/compare/table panels plus an html panel that inlines
 d an external HTML file (e.g. a sparkta2 map) as an iframe; a selector dropdown
@@ -15,8 +15,8 @@ d only; nothing to pip install). See help dashboardbuilder.
 d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d License: MIT
-d Distribution-Date: 20261226
-d Version: 1.3.6
+d Distribution-Date: 20261227
+d Version: 1.3.7
 d
 f dashboardbuilder.ado
 f dashboardbuilder.py

@@ -159,7 +159,7 @@ do example_dashboardbuilder_map.do    // embeds a sparkta2 map in a dashboard (n
 ## Requirements
 
 - **Stata 16+** (uses the built-in Python integration).
-- **A Python 3 visible to Stata.** The package uses only the standard library (`json`, `os`), so there is **nothing to pip install, ever**. `dashboardbuilder init` checks and, if Stata cannot see Python, prints the exact fix:
+- **A Python 3 visible to Stata.** The package uses only the standard library (`json`, `os`), so you do not need to install Python packages. `dashboardbuilder init` checks and, if Stata cannot see Python, prints the exact fix:
   ```stata
   python search
   python set exec /usr/local/bin/python3, permanently    // Mac/Linux

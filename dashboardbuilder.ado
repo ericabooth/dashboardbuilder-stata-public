@@ -16,7 +16,7 @@
 *
 *  ENGINE: Stata orchestrates; Stata's built-in Python integration (PyStata,
 *  Stata 16+) does the JSON serialization and HTML templating using ONLY the
-*  Python standard library (json, os). Nothing to pip install, ever.
+*  Python standard library (json, os). No Python packages are needed.
 *  See -help dashboardbuilder- for the full story and worked examples.
 * ----------------------------------------------------------------------------
 *  Version list
@@ -56,7 +56,7 @@ program define dashboardbuilder, rclass
     else if `"`sub'"' == "openfolder" _dbb_openpath `"${DBB_R_FILE}"' , folder
     else {
         di as err `"dashboardbuilder: unknown subcommand "`sub'""'
-        di as err "  valid: init | tab | panel | build | describe | clear"
+        di as err "  valid: init | tab | panel | build | describe | clear | openlast | openfolder"
         di as err "  see {help dashboardbuilder}"
         exit 198
     }

@@ -251,7 +251,7 @@ yourself. Reopen the last-built dashboard with
 {pstd}
 {cmd:dashboardbuilder} uses Stata's built-in Python integration (Stata 16+) for
 JSON serialization and HTML templating. It uses
-{bf:only the Python standard library} ({cmd:json}, {cmd:os}): there is {bf:nothing to pip install}, ever.
+{bf:only the Python standard library} ({cmd:json}, {cmd:os}): you do not need to install Python packages.
 The only requirement is that Stata can see a Python 3 interpreter.
 
 {pstd}Every {cmd:init} checks this and stops with instructions if not. To set

@@ -61,29 +61,32 @@ download buttons, themed styling){p_end}
 {title:Description}
 
 {pstd}
-{cmd:dashboardbuilder} is a {help putdocx}-style {it:builder}: you call it
-several times, then finish. Each {cmd:panel} call snapshots
-{it:the data currently in memory}, so the natural workflow is to load or derive one analytic
-subset, capture it as a panel, derive the next subset, capture it, and so on.
-{cmd:build} then writes {bf:a self-contained HTML file}: all data embedded as
-inline JSON, all charts drawn by commented JavaScript/SVG, with no internet
-connection, CDN, or external files needed (the {opt truepdf} button is the exception). The file opens by double-click, works from a shared
-drive or email attachment, and prints cleanly.
+{cmd:dashboardbuilder} builds an interactive HTML dashboard from Stata data. You
+call it several times, as you do with {help putdocx}. Each {cmd:panel} call saves a
+copy of the data in memory at that moment, so you prepare the data for one panel,
+add the panel, and then prepare the data for the next one. {cmd:build} then writes
+one HTML file.
 
 {pstd}
-The output is deliberately a {bf:starter wireframe}. Every chart is plain,
-commented JS you can open and tweak; the file marks intended tweak points with
-{cmd:EDIT-ME} comments, and the Stata {bf:build receipt} lists what was built
-plus what likely still needs a human pass (missing titles, missing sources,
-crowded charts, oversize panels, and similar).
+The data are stored in the file as JSON, and the charts are drawn with SVG and
+JavaScript. The file needs no internet connection, CDN, or external files, except
+for the {opt truepdf} button. You can double-click to open it, put it on a shared
+drive, attach it to an email, or print it.
 
 {pstd}
-Layout, top to bottom: themed header (title + subtitle); a controls card with
-the optional selector dropdown and the tab bar (hidden when empty); one card per panel (title,
-optional interpretation callout, optional CSV button, chart, legend, note); an
-optional callout box; and a source/footer line. An optional
-{bf:save-as-PDF} button uses the browser's print-to-PDF with a bundled print
-stylesheet.
+Treat the dashboard as a starting point that you can edit. The JavaScript is
+commented, and {cmd:EDIT-ME} comments mark the places meant for changes. After a
+build, Stata prints a receipt that lists what was built and what probably still
+needs work by hand (missing titles, missing sources, crowded charts, oversize
+panels, and similar).
+
+{pstd}
+From top to bottom, the page has a header (title and subtitle); a controls card with
+the optional selector dropdown and the tab bar (hidden when empty); one card per
+panel (title, optional interpretation callout, optional CSV button, chart, legend,
+and note); an optional callout box; and a source line in the footer. An optional
+{bf:Save as PDF} button uses the browser's print-to-PDF with a print stylesheet that
+is in the file.
 
 
 {marker paneltypes}{...}
@@ -96,30 +99,30 @@ one row (per selector unit) first: the first visible row supplies the values.{p_
 {p2col :{cmd:line}}line chart. {opt x()} is the horizontal variable (numeric,
 for example year); {opt y(varlist)} draws one line per variable. String
 {it:x} is treated as ordered categories.{p_end}
-{p2col :{cmd:bar}}vertical bars. {opt x()} is the category; {opt y()} the
-numeric height. Value labels on {it:x} are honored, and a
+{p2col :{cmd:bar}}vertical bars. {opt x()} is the category and {opt y()} is the
+numeric height. Value labels on {it:x} are used, and a
 value without a label is shown as a number.  The label under a bar shows the
 first 12 characters of the category; the hover tooltip and the CSV download have
 the full name.{p_end}
-{p2col :{cmd:hbar}}horizontal bars; better when category names are long or
-numerous (rankings).  Names are cut at 28 characters, and at 30 in
-{cmd:compare}.{p_end}
+{p2col :{cmd:hbar}}horizontal bars; better than {cmd:bar} when there are many
+categories or their names are long (rankings).  Names are cut at 28 characters, and
+at 30 in {cmd:compare}.{p_end}
 {p2col :{cmd:compare}}bullet bars: one row per {opt x()} category, a bar for
 {opt y()}, and a {bf:|} reference marker from {opt ref(varname)} or, when a
 selector reference is set, from the reference unit's own rows (see below). All
 rows share one scale, so bar lengths are comparable.{p_end}
 {p2col :{cmd:table}}plain table of {opt vars(varlist)} (default: all
-variables). Renders the first 500 rows; the CSV download has all rows. Dates are
+variables). It shows the first 500 rows; the CSV download has all rows. Dates are
 shown in their display format, and a variable that holds only whole numbers from
 1800 to 2100, such as a year, is shown without a comma. Other numbers are
 rounded for reading (4099 is shown as 4,099 and 6072.42 as 6,072); the CSV
 download has the values.{p_end}
 {p2col :{cmd:html}}embed an external HTML file named in {opt file(string)} (for
 example a sparkta2 map or any saved interactive chart). The file's
-contents are inlined into an {cmd:<iframe>}, so the dashboard stays one
-self-contained file. Takes no data from memory; use {opt height(#)} to set the
-frame height in pixels (default 520). The panel is static (it does not filter
-with the selector).{p_end}
+contents are copied into an {cmd:<iframe>}, so the dashboard is still one
+file. This type takes no data from memory. Use {opt height(#)} to set the
+frame height in pixels (default 520). The selector does not filter this
+panel.{p_end}
 {p2colreset}{...}
 
 
@@ -128,28 +131,26 @@ with the selector).{p_end}
 
 {pstd}
 {opt selector(name)} on {cmd:init} names a variable (for example
-{cmd:selector(county)}). Any panel whose captured data
-{it:contains a variable with that name} becomes {bf:filterable}: the dashboard gets a dropdown, and
-those panels re-render showing only the rows of the chosen unit. Panels
-without the column stay static. Rows in which the selector is missing are not
-shown.  A date selector is listed by its number, so use a string or a labeled
-variable instead.
+{cmd:selector(county)}). The dashboard then has a dropdown, and the panels whose
+data contain a variable with that name redraw to show only the rows of the chosen
+unit. Panels whose data do not contain the variable stay fixed. Rows in which the
+selector is missing are not shown.  A date selector is listed by its number, so use
+a string or a labeled variable instead.
 
 {pstd}
-With tabs, the dropdown is shown only on tabs that have at least one filterable
-panel, and {bf:auto-hidden} on tabs where nothing filters (so a "choose a unit"
-control is never offered where it would do nothing). A tab that is entirely
-static therefore reads as a selection-independent overview.
+On a dashboard with tabs, the dropdown is shown only on tabs that have at least one
+panel that filters. A tab whose panels are all fixed hides it.
 
 {pstd}
-{opt refvalue(string)} names one {it:value} of the selector to treat as the
+{opt refvalue(string)} names one value of the selector to treat as the
 reference unit, for example {cmd:refvalue("Texas (statewide)")} or
-{cmd:refvalue("United States")}. Effects: the value is pinned to the top of the
-dropdown; {cmd:line} panels overlay the reference unit's series as dashed
-lines (the horizontal axis covers every {it:x} value of either unit); {cmd:compare} panels place the {bf:|} marker at the reference unit's
-value when no {opt ref()} variable was given. Build the reference row yourself
-(for example {cmd:collapse} + {cmd:append}) before capturing panels; it is
-ordinary data.
+{cmd:refvalue("United States")}. That value is pinned to the top of the
+dropdown. {cmd:line} panels draw the reference unit's series as dashed
+lines (the horizontal axis covers every {it:x} value of either unit), and
+{cmd:compare} panels place the {bf:|} marker at the reference unit's
+value when no {opt ref()} variable was given. The reference unit is an ordinary row
+of data. Build it yourself, for example with {cmd:collapse} and {cmd:append}, before
+you add the panels.
 
 
 {marker options}{...}
@@ -157,17 +158,17 @@ ordinary data.
 
 {dlgtab:init}
 
-{phang}{opth title(string)} dashboard title (required). Shown in the header
+{phang}{opth title(string)} dashboard title (required), shown in the header
 and the browser tab.{p_end}
 {phang}{opth subtitle(string)} smaller text next to the title.{p_end}
-{phang}{opt selector(name)} variable name that activates the dropdown-filter
-machinery; see {help dashboardbuilder##selector:the selector}.{p_end}
+{phang}{opt selector(name)} variable that the dropdown filters on; see
+{help dashboardbuilder##selector:the selector}.{p_end}
 {phang}{opth sellabel(string)} dropdown label; default "Choose a {it:selector}".{p_end}
 {phang}{opth refvalue(string)} selector value treated as the reference unit.{p_end}
 {phang}{opt tx2036} the author's internal Texas 2036 house palette (navy
-{cmd:#1B2D55}, orange {cmd:#D44500}), kept for his own workflows; shorthand
-for {cmd:theme(tx2036)}. It sets colors only (no fonts or logos) and is never
-required.{p_end}
+{cmd:#1B2D55}, orange {cmd:#D44500}), kept for his own work; the same as
+{cmd:theme(tx2036)}. It sets colors only (no fonts or logos), and you do not need
+it.{p_end}
 {phang}{opt theme(simple|tx2036)} color theme; default {cmd:simple}, a neutral
 slate/blue.{p_end}
 
@@ -180,11 +181,11 @@ slate/blue.{p_end}
 
 {phang}{opt tab(name)} which tab the panel appears on; default is the most
 recently declared tab (an implicit "main" tab is created if none exists).{p_end}
-{phang}{opth title(string)} card heading. Strongly recommended; untitled
-panels are flagged in the receipt.{p_end}
+{phang}{opth title(string)} card heading. Give one for each panel; the receipt lists
+panels without a title.{p_end}
 {phang}{opth note(string)} small muted text under the chart (source or caveat).{p_end}
-{phang}{opth interp(string)} one-line takeaway shown in an accent-colored
-callout under the title.{p_end}
+{phang}{opth interp(string)} one-line interpretation shown in a colored callout under
+the title.{p_end}
 {phang}{opth ytitle(string)} value-axis caption shown in the legend area.
 Accepted by {cmd:line}, {cmd:bar}, {cmd:hbar}, and {cmd:compare}; the other
 types reject it.{p_end}
@@ -193,9 +194,9 @@ types reject it.{p_end}
 
 {phang}{opth file(string)} path to the HTML file to embed (required for
 {cmd:html} panels). Relative paths resolve against Stata's current working
-directory; the file's contents are inlined into an {cmd:<iframe srcdoc>} at build
-time, so the dashboard stays self-contained. Build the file first (for example a
-sparkta2 map exported with {cmd:offline}), then pass its path here.{p_end}
+directory. The file's contents are copied into an {cmd:<iframe srcdoc>} at build
+time, so create the file first (for example a sparkta2 map exported with
+{cmd:offline}).{p_end}
 {phang}{opt height(#)} iframe height in pixels (default 520). Maps usually need
 more, for example {cmd:height(760)}.{p_end}
 
@@ -207,51 +208,49 @@ leading {cmd:~} is expanded from {cmd:HOME} ({cmd:USERPROFILE} on
 Windows).{p_end}
 {phang}{opt replace} overwrite an existing file.{p_end}
 
-{pmore}{it:Per-panel buttons and tooltips are ON by default and are fully}
-{it:self-contained (no internet). Turn them off with:}{p_end}
+{pmore}The CSV and PNG buttons on the panels and the tooltips are on by default, and
+they need no internet connection. These options turn them off:{p_end}
 {phang}{opt nocsv} drop the per-panel CSV download button (CSV downloads the
 panel's rows, filtered to the current selection).{p_end}
-{phang}{opt nopng} drop the per-panel PNG download button. PNG appears on the
-chart panels (line/bar/hbar/compare), which are drawn as SVG and rasterized in
-the browser with no library. The exported image includes the panel's
-{bf:title, interpretation, legend, and note}, not just the plot, so the chart is
-self-describing. kpi and table are HTML, where a no-library canvas export cannot
-be guaranteed across browsers, so they show CSV only.{p_end}
-{phang}{opt notooltip} disable the styled hover tooltips (self-contained; they
-need no external library).{p_end}
+{phang}{opt nopng} drop the per-panel PNG download button. The button is on the
+chart panels ({cmd:line}, {cmd:bar}, {cmd:hbar}, and {cmd:compare}), which are SVG,
+so the browser can turn them into an image without a library. The image includes the
+panel's title, interpretation, legend, and note along with the plot. {cmd:kpi} and
+{cmd:table} panels are HTML, which not every browser can turn into an image without
+a library, so they have only the CSV button.{p_end}
+{phang}{opt notooltip} turn off the tooltips that charts show when the reader hovers
+over them.{p_end}
 
-{pmore}{it:PDF download buttons (opt-in):}{p_end}
+{pmore}The PDF buttons are off unless you ask for them:{p_end}
 {phang}{opt pdf} add a {bf:Save as PDF} button that uses the browser's own
-print-to-PDF (controls are hidden by the print stylesheet). It works fully
+print-to-PDF (controls are hidden by the print stylesheet). It works
 offline.{p_end}
 {phang}{opt truepdf} add a one-click {bf:Download PDF} button.
-{err:This pulls a JavaScript library (html2pdf.js) from a CDN}, so this one
-button needs internet and will {bf:not} work on an air-gapped machine; the rest
+{err:This button loads a JavaScript library (html2pdf.js) from a CDN}, so it needs an
+internet connection and will not work on an air-gapped machine; the rest
 of the dashboard still works offline. When the library cannot load, the button
 shows a message that points the reader to Save as PDF.{p_end}
-{phang}{opt corner} float the global PDF button(s) ({bf:Save as PDF} /
-{bf:Download PDF}) as a fixed button in the {bf:bottom-right corner} of the page,
-instead of in the top controls card. Handy when the top of the dashboard is
-busy (for example above a tall embedded map).{p_end}
+{phang}{opt corner} keep the PDF buttons ({bf:Save as PDF} and
+{bf:Download PDF}) in a fixed position at the bottom-right corner of the page
+and not in the controls card. This helps when the top of the dashboard is crowded (for example
+above a tall embedded map).{p_end}
 
-{pmore}{it:Notes and opening:}{p_end}
-{phang}{opth callout(string)} highlighted note box near the bottom (use for
-"projections are scenarios, not predictions"-style guardrails).{p_end}
+{pmore}These options add notes and control whether the file opens:{p_end}
+{phang}{opth callout(string)} highlighted note box near the bottom, for example for
+a caution such as "projections are scenarios, not predictions".{p_end}
 {phang}{opth sourcenote(string)} source citation line in the footer.{p_end}
-{phang}{opt noopen} do {it:not} auto-open the finished file. By default the
-dashboard opens in your OS default browser as soon as the build finishes (via
-the operating system's own opener: {cmd:open} on macOS, {cmd:start} on Windows,
-{cmd:xdg-open} on Linux). macOS is detected from {cmd:c(machine_type)} as well
+{phang}{opt noopen} do not open the finished file. By default the
+dashboard opens in your default browser when the build finishes.
+{cmd:dashboardbuilder} uses {cmd:open} on macOS, {cmd:start} on Windows, and
+{cmd:xdg-open} on Linux. It detects macOS from {cmd:c(machine_type)} as well
 as {cmd:c(os)}, because Stata reports {cmd:c(os)} as {cmd:Unix} on Apple Silicon
-Macs. Pass {opt noopen} to suppress that, for example in
-batch runs or loops that build many files at once.{p_end}
+Macs. Specify {opt noopen} in batch runs or in loops that build many files.{p_end}
 
 {pmore}The build receipt also prints clickable {bf:browse} links to the
-finished file and its containing folder, whose link text is the
-full path, so a click opens it and you can also copy the path to navigate there
-yourself. Reopen the last-built dashboard with
-{cmd:dashboardbuilder openlast}, or open its folder with
-{cmd:dashboardbuilder openfolder}, until you run
+finished file and its folder. The link text is the full path, so you can click it or
+copy it. To reopen the last dashboard you built, type
+{cmd:dashboardbuilder openlast}. To open its folder, type
+{cmd:dashboardbuilder openfolder}. Both work until you run
 {cmd:dashboardbuilder clear} or start another dashboard.{p_end}
 
 
@@ -259,13 +258,13 @@ yourself. Reopen the last-built dashboard with
 {title:Python requirements}
 
 {pstd}
-{cmd:dashboardbuilder} uses Stata's built-in Python integration (Stata 16+) for
-JSON serialization and HTML templating. It uses
-{bf:only the Python standard library} ({cmd:json}, {cmd:os}, {cmd:struct}): you do not need to install Python packages.
-The only requirement is that Stata can see a Python 3 interpreter.
+{cmd:dashboardbuilder} uses Stata's built-in Python integration (Stata 16+) to
+write the JSON and the HTML. It uses only the Python standard library ({cmd:json},
+{cmd:os}, {cmd:struct}), so you do not need to install Python packages, but Stata
+must be able to see a Python 3 interpreter.
 
-{pstd}Every {cmd:init} checks this and stops with instructions if not. To set
-up or repair the link yourself:{p_end}
+{pstd}{cmd:init} checks for Python and stops with instructions if Stata cannot see
+it. To set up or repair the link yourself:{p_end}
 
 {phang2}1. {stata python query} shows what Stata is currently using.{p_end}
 {phang2}2. {stata python search} lists Python installs Stata can find.{p_end}
@@ -274,9 +273,9 @@ up or repair the link yourself:{p_end}
 {phang3}{cmd:. python set exec C:\Python312\python.exe, permanently}  (Windows){p_end}
 
 {pstd}
-If a call ever fails with "the Python helper functions are missing", someone
-ran {cmd:python clear} mid-session; run {stata discard} and start again from
-{cmd:dashboardbuilder init}.
+If a call fails with "the Python helper functions are missing",
+{cmd:python clear} was run during the session. Run {stata discard} and start again
+from {cmd:dashboardbuilder init}.
 
 
 {marker examples}{...}
@@ -292,8 +291,8 @@ ran {cmd:python clear} mid-session; run {stata discard} and start again from
 {phang2}{cmd:. dashboardbuilder build using "auto_quick.html", replace}{p_end}
 {phang2}{it:(the dashboard opens automatically; add }{cmd:noopen}{it: to suppress)}{p_end}
 
-{pstd}{bf:2. Selector + reference unit} (each state vs. a hand-built US row),
-tabs, downloads:{p_end}
+{pstd}{bf:2. A selector and a reference unit} (each state against a US row that you
+build), with a tab and a PDF button:{p_end}
 
 {phang2}{cmd:. sysuse census, clear}{p_end}
 {phang2}{cmd:. * build the reference row: a synthetic "United States" aggregate}{p_end}
@@ -310,8 +309,8 @@ tabs, downloads:{p_end}
 {phang2}{cmd:. dashboardbuilder panel kpi , values(pop medage) title("Headline numbers")}{p_end}
 {phang2}{cmd:. dashboardbuilder build using "states.html", replace pdf sourcenote("Source: 1980 census extract.")}{p_end}
 
-{pstd}{bf:3. Feeding analytic subsets}: reload/reshape between panel calls;
-each panel embeds its own snapshot:{p_end}
+{pstd}{bf:3. A different subset in each panel}. Change the data between {cmd:panel}
+calls; each panel has its own copy:{p_end}
 
 {phang2}{cmd:. sysuse uslifeexp, clear}{p_end}
 {phang2}{cmd:. dashboardbuilder init , title("US life expectancy, 1900-1999")}{p_end}
@@ -320,8 +319,8 @@ each panel embeds its own snapshot:{p_end}
 {phang2}{cmd:. dashboardbuilder panel line , x(year) y(le_wmale le_bmale) title("White vs Black men, postwar")}{p_end}
 {phang2}{cmd:. dashboardbuilder build using "lifeexp.html", replace}{p_end}
 
-{pstd}{bf:4. Embed a map (or any HTML)}: build a self-contained HTML with another
-tool, then inline it as an {cmd:html} panel:{p_end}
+{pstd}{bf:4. An embedded map (or any HTML file)}. Make a self-contained HTML file with
+another command, then add it as an {cmd:html} panel:{p_end}
 
 {phang2}{cmd:. use county_data, clear}{p_end}
 {phang2}{cmd:. * a sparkta2 choropleth, exported OFFLINE so it is self-contained}{p_end}
@@ -332,28 +331,27 @@ tool, then inline it as an {cmd:html} panel:{p_end}
 {phang2}{cmd:. dashboardbuilder panel kpi , values(readiness) title("Statewide average")}{p_end}
 {phang2}{cmd:. dashboardbuilder build using "county.html", replace}{p_end}
 
-{pstd}A fuller worked script is {cmd:example_dashboardbuilder.do}.
+{pstd}The do-file {cmd:example_dashboardbuilder.do} has longer examples.
 {cmd:ssc install dashboardbuilder, all} copies it, and the map script below, to
-the current folder. It builds dashboards that use most of the options and
-every panel type except {cmd:html}, and each maps onto a common use
-case:{p_end}
+the current folder. Its dashboards use most of the options and
+every panel type except {cmd:html}:{p_end}
 
 {p2colset 8 26 28 2}{...}
-{p2col :{bf:auto_quick}}a minimal look at a collapsed table (example 1
-above); a bar chart plus a data table, default theme.{p_end}
-{p2col :{bf:state_explorer}}the "choose a unit vs. a reference" pattern (example
-2 above): a state selector, a synthetic United States reference row, tabs, KPI
-tiles, compare bullet bars, a static ranking, PDF buttons, callout and source.{p_end}
-{p2col :{bf:lifeexp}}a time series split across tabs, feeding a restricted subset
-between panel calls (example 3 above).{p_end}
+{p2col :{bf:auto_quick}}a bar chart and a data table from a collapsed dataset, in the
+default theme (example 1 above).{p_end}
+{p2col :{bf:state_explorer}}a state selector with a synthetic United States
+reference row (example 2 above), tabs, KPI tiles, compare bullet bars, a ranking that
+does not filter, PDF buttons, a callout, and a source.{p_end}
+{p2col :{bf:lifeexp}}a time series split across tabs, with one panel drawn from a
+subset of the years (example 3 above).{p_end}
 {p2col :{bf:nhanes_bp}}an optional health-survey example (needs internet once for
-{cmd:webuse}); collapsing microdata to group means before charting.{p_end}
+{cmd:webuse}) that collapses microdata to group means before charting.{p_end}
 {p2colreset}{...}
 
-{pstd}A second script, {cmd:example_dashboardbuilder_map.do}, is the extended
-example behind {bf:4} above: it builds a sparkta2 Texas county choropleth and
-embeds it in a dashboard via {cmd:panel html} (needs {cmd:sparkta2} installed,
-which itself requires Stata 17 or newer).{p_end}
+{pstd}A second script, {cmd:example_dashboardbuilder_map.do}, is a longer version of
+example 4 above. It builds a sparkta2 Texas county choropleth and
+embeds it in a dashboard with {cmd:panel html} (needs {cmd:sparkta2}, which requires
+Stata 17 or newer).{p_end}
 
 
 {marker results}{...}
@@ -372,17 +370,17 @@ which itself requires Stata 17 or newer).{p_end}
 {title:Remarks}
 
 {pstd}
-{bf:What the receipt's TODO list flags}: untitled panels; Stata-date
+The TODO list in the receipt flags untitled panels; Stata-date
 x variables (convert to year or a labeled string first); panels embedding more
 than 2,000 rows (collapse first); tables over 500 rows; KPI cards with more
-than 6 tiles; bar charts with more than 25 categories; static panels on a tab
-that also has filterable ones; embedded HTML over 400 KB; a {opt refvalue()}
-that matches no value of the selector in any panel; missing
-{opt sourcenote()}; no {opt interp()} anywhere.
+than 6 tiles; bar charts with more than 25 categories; fixed panels on a tab
+that also has panels that filter; embedded HTML over 400 KB; a {opt refvalue()}
+that matches no value of the selector in any panel; a missing
+{opt sourcenote()}; and no {opt interp()} on any panel.
 
 {pstd}
-{bf:Data stay local}: everything is embedded in the file you write; nothing is
-uploaded anywhere. Anyone you send the file to can read the data out of it, so
+The data are stored in the file you write, and nothing is
+uploaded. Anyone you send the file to can read the data out of it, so
 share it as you would share the underlying data. Each {cmd:panel} call also
 keeps a copy of its columns in Stata's temporary folder until
 {cmd:dashboardbuilder clear} or the next {cmd:init} deletes it.
@@ -439,5 +437,4 @@ Booth, E. A., and E. Teas.  January 2027.
 {title:Author}
 
 {pstd}Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com).{p_end}
-{pstd}This tool generalizes a hand-built county-explorer dashboard layout into a
-reusable wireframe generator.{p_end}
+{pstd}The page layout is based on a county dashboard that was built by hand.{p_end}

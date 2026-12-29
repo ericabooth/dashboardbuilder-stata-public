@@ -101,7 +101,7 @@ All types accept `tab() title() note() interp()`. `line`, `bar`, `hbar`, and `co
 Downloads and tooltips are on by default, and they need no CDN or library.
 
 - The CSV button downloads the panel's rows, filtered to the current selection. Turn it off with `nocsv`.
-- The PNG button is on the chart panels (`line`, `bar`, `hbar`, and `compare`), which are SVG, so the browser can turn them into an image. The image includes the panel's title, interpretation, legend, and note along with the plot. `kpi` and `table` panels are HTML, which browsers do not let a page export this way (they taint the canvas), so those panels have only the CSV button. Turn off PNG with `nopng`.
+- The PNG button is on the chart panels (`line`, `bar`, `hbar`, and `compare`), which are SVG, so the browser can turn them into an image. The image includes the panel's title, interpretation, legend, and note along with the plot. `kpi` and `table` panels are HTML, which not every browser can turn into an image without a library, so those panels have only the CSV button. Turn off PNG with `nopng`.
 - Charts show styled tooltips when the reader hovers over them. Turn them off with `notooltip`.
 
 The PDF buttons are off until you ask for them on `build`:
